@@ -381,12 +381,8 @@ export function createApp(): Express {
 
   apiRouter.use(apiErrorHandler);
 
-  // Mount router under /api (standard) AND at root (to support serverless functions where /api is rewritten)
+  // Mount router under /api
   app.use('/api', apiRouter);
-  app.use(apiRouter);
-
-  // Top-level error fallback for /api
-  app.use('/api', apiErrorHandler);
 
   return app;
 }

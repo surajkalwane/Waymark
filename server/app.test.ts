@@ -17,22 +17,17 @@ function startTestServer(app: ReturnType<typeof createApp>): Promise<{ server: h
   });
 }
 
-test('app responds to GET /api/health and GET /health with health JSON', async () => {
+test('app responds to GET /api/health with health JSON', async () => {
   const app = createApp();
   const { server, url } = await startTestServer(app);
 
   try {
-    const resWithPrefix = await fetch(`${url}/api/health`);
-    assert.strictEqual(resWithPrefix.status, 200);
-    const dataWithPrefix = await resWithPrefix.json();
-    assert.strictEqual(dataWithPrefix.ok, true);
-    assert.ok('aiConfigured' in dataWithPrefix);
-    assert.ok('textModel' in dataWithPrefix);
-
-    const resWithoutPrefix = await fetch(`${url}/health`);
-    assert.strictEqual(resWithoutPrefix.status, 200);
-    const dataWithoutPrefix = await resWithoutPrefix.json();
-    assert.strictEqual(dataWithoutPrefix.ok, true);
+    const res = await fetch(`${url}/api/health`);
+    assert.strictEqual(res.status, 200);
+    const data = await res.json();
+    assert.strictEqual(data.ok, true);
+    assert.ok('aiConfigured' in data);
+    assert.ok('textModel' in data);
   } finally {
     server.close();
   }
@@ -53,28 +48,19 @@ test('app responds to GET /api root status info', async () => {
   }
 });
 
-test('app validates missing URL in POST /api/links/preview and /links/preview', async () => {
+test('app validates missing URL in POST /api/links/preview', async () => {
   const app = createApp();
   const { server, url } = await startTestServer(app);
 
   try {
-    const resWithPrefix = await fetch(`${url}/api/links/preview`, {
+    const res = await fetch(`${url}/api/links/preview`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({}),
     });
-    assert.strictEqual(resWithPrefix.status, 400);
-    const jsonWithPrefix = await resWithPrefix.json();
-    assert.ok(jsonWithPrefix.error.includes('Please provide a URL to fetch'));
-
-    const resWithoutPrefix = await fetch(`${url}/links/preview`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({}),
-    });
-    assert.strictEqual(resWithoutPrefix.status, 400);
-    const jsonWithoutPrefix = await resWithoutPrefix.json();
-    assert.ok(jsonWithoutPrefix.error.includes('Please provide a URL to fetch'));
+    assert.strictEqual(res.status, 400);
+    const json = await res.json();
+    assert.ok(json.error.includes('Please provide a URL to fetch'));
   } finally {
     server.close();
   }
