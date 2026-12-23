@@ -1,0 +1,6 @@
+{
+  "name": "Waymark",
+  "description": "A context-aware bookmark and link organizer that fetches webpage metadata, summarizes content, assigns topic tags, and finds links using natural-language and semantic search.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

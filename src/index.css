@@ -1,0 +1,182 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --surface-canvas: #f7f8fa;
+    --surface-panel: #ffffff;
+    --surface-elevated: #f1f3f7;
+    --border-subtle: #e5e8ee;
+    --text-primary: #11141a;
+    --text-secondary: #525c6b;
+    --text-muted: #6b7585;
+    --accent: #2553d6;
+    --accent-hover: #1d44b8;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --surface-canvas: #0b0d11;
+    --surface-panel: #12151c;
+    --surface-elevated: #171b24;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --text-primary: #f2f4f8;
+    --text-secondary: #9da5b4;
+    --text-muted: #768092;
+    --accent: #4f7df3;
+    --accent-hover: #3e6ce4;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button, a, select, input, textarea {
+    outline-color: var(--accent);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile button press */
+.btn-press {
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+.btn-press:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Loading shimmer */
+@keyframes shimmerSlide {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.08) 25%,
+    rgba(148, 163, 184, 0.18) 50%,
+    rgba(148, 163, 184, 0.08) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmerSlide 1.4s ease-in-out infinite;
+}
+
+/* Favorite heart fill bottom-to-top */
+@keyframes heartFillUp {
+  0% {
+    clip-path: inset(100% 0 0 0);
+    transform: scale(0.9);
+  }
+  65% {
+    clip-path: inset(0 0 0 0);
+    transform: scale(1.16);
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    transform: scale(1);
+  }
+}
+.heart-fill-anim {
+  animation: heartFillUp 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Card enter micro-animation */
+@keyframes cardArrive {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.card-arrive {
+  animation: cardArrive 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Bookmark save highlight flash */
+@keyframes saveGlowRing {
+  0% {
+    box-shadow: 0 0 0 2px rgba(79, 125, 243, 0.75);
+    transform: scale(0.99);
+  }
+  100% {
+    box-shadow: 0 0 0 0px rgba(79, 125, 243, 0);
+    transform: scale(1);
+  }
+}
+.card-just-saved {
+  animation: saveGlowRing 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Toast enter */
+@keyframes toastIn {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.toast-in {
+  animation: toastIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* View Transition theme wipe */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-press,
+  .shimmer,
+  .heart-fill-anim,
+  .card-arrive,
+  .card-just-saved,
+  .toast-in {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(128, 138, 156, 0.25);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 138, 156, 0.4);
+}
