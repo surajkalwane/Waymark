@@ -48,7 +48,10 @@ npm run build    # Builds client bundle + server bundle
 npm start        # Runs production server
 ```
 
-## Deploying to Vercel
+## Current demo and alternative Vercel deployment
+
+The current public demo is hosted on Google Cloud Run: https://waymark-397976268470.asia-southeast1.run.app. The Vercel instructions below describe an alternative deployment configuration included in this repository; they are not the current live demo host.
+
 
 Waymark is preconfigured for zero-friction Vercel deployment with serverless API functions and SPA client routing:
 
