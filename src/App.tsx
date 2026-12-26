@@ -8,14 +8,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import { BookmarkModal } from './components/BookmarkModal';
 import { DashboardView } from './components/DashboardView';
 import { BookmarksLibraryView } from './components/BookmarksLibraryView';
-import { CommandPalette } from './components/CommandPalette';
-import { ConfirmDialog } from './components/ConfirmDialog';
-import { ReaderDrawer } from './components/ReaderDrawer';
 import { SettingsView } from './components/SettingsView';
-import { SynthesisBriefModal } from './components/SynthesisBriefModal';
 import { ToastHost, type ToastItem } from './components/ToastHost';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useBookmarkCapture } from './hooks/useBookmarkCapture';
@@ -25,6 +20,7 @@ import { useWorkspacePersistence } from './hooks/useWorkspacePersistence';
 import { useGlobalKeyboardShortcuts } from './hooks/useGlobalKeyboardShortcuts';
 import { useBookmarkImport } from './hooks/useBookmarkImport';
 import { useWorkspaceSession } from './hooks/useWorkspaceSession';
+import { AppOverlayLayer } from './components/AppOverlayLayer';
 import { useLibraryMaintenance } from './hooks/useLibraryMaintenance';
 import { useLibrarySearch } from './hooks/useLibrarySearch';
 import { useLibraryIntelligence } from './hooks/useLibraryIntelligence';
@@ -944,104 +940,85 @@ export default function App() {
 
       </WorkspaceChrome>
 
-      {/* Global Cmd+K Command Palette */}
-      <CommandPalette
-        open={commandPaletteOpen}
-        bookmarks={bookmarks}
-        theme={preferences.theme}
-        onClose={() => setCommandPaletteOpen(false)}
-        onSaveUrl={(url) => {
-          if (activeNav !== 'dashboard' && activeNav !== 'all') {
-            navigateTo('dashboard');
-          }
-          clearSearch();
-          void handleSaveUrl(url);
+      <AppOverlayLayer
+        commandPalette={{
+          open: commandPaletteOpen,
+          bookmarks,
+          theme: preferences.theme,
+          onClose: () => setCommandPaletteOpen(false),
+          onSaveUrl: (url) => {
+            if (activeNav !== 'dashboard' && activeNav !== 'all') {
+              navigateTo('dashboard');
+            }
+            clearSearch();
+            void handleSaveUrl(url);
+          },
+          onAskSearch: (query) => {
+            setSearchInput(query);
+            if (activeNav !== 'dashboard' && activeNav !== 'all') {
+              navigateTo('dashboard');
+            }
+            void runSearch(query);
+          },
+          onOpenBookmark: openReaderForBookmark,
+          onNavigate: navigateTo,
+          onToggleTheme: () =>
+            setPreferences((prev) => ({
+              ...prev,
+              theme: prev.theme === 'dark' ? 'light' : 'dark',
+            })),
         }}
-        onAskSearch={(query) => {
-          setSearchInput(query);
-          if (activeNav !== 'dashboard' && activeNav !== 'all') {
-            navigateTo('dashboard');
-          }
-          void runSearch(query);
+        readerDrawer={{
+          bookmark: readerBookmark,
+          isFetchingText: Boolean(readerBookmark && fetchingReaderTextId === readerBookmark.id),
+          onClose: () => setReaderBookmarkId(null),
+          onToggleRead: toggleRead,
+          onToggleFavorite: toggleFavorite,
+          onEditDetails: (bookmark) => {
+            setReaderBookmarkId(null);
+            setEditingBookmarkId(bookmark.id);
+          },
+          onFetchArticleText: handleFetchArticleText,
+          onUpdateHighlights: handleUpdateHighlights,
+          onOpenExternal: markViewed,
+          onCopyText: copyText,
+          onNotify: addToast,
         }}
-        onOpenBookmark={openReaderForBookmark}
-        onNavigate={navigateTo}
-        onToggleTheme={() =>
-          setPreferences((prev) => ({
-            ...prev,
-            theme: prev.theme === 'dark' ? 'light' : 'dark',
-          }))
-        }
-      />
-
-      {/* Reader Drawer & Highlights */}
-      <ReaderDrawer
-        bookmark={readerBookmark}
-        isFetchingText={Boolean(readerBookmark && fetchingReaderTextId === readerBookmark.id)}
-        onClose={() => setReaderBookmarkId(null)}
-        onToggleRead={toggleRead}
-        onToggleFavorite={toggleFavorite}
-        onEditDetails={(bm) => {
-          setReaderBookmarkId(null);
-          setEditingBookmarkId(bm.id);
+        synthesisBrief={{
+          open: synthesisState.open,
+          sourceLabel: synthesisState.sourceLabel,
+          bookmarks: synthesisState.bookmarks,
+          status: synthesisState.status,
+          brief: synthesisState.brief,
+          errorMessage: synthesisState.errorMessage,
+          onClose: cancelSynthesis,
+          onRegenerate: (focus) =>
+            void openSynthesisBrief(synthesisState.bookmarks, synthesisState.sourceLabel, focus),
+          onOpenReader: (bookmark) => {
+            cancelSynthesis();
+            openReaderForBookmark(bookmark);
+          },
+          onCopyMarkdown: (markdown) => void copyText(markdown, 'Brief markdown copied'),
         }}
-        onFetchArticleText={handleFetchArticleText}
-        onUpdateHighlights={handleUpdateHighlights}
-        onOpenExternal={markViewed}
-        onCopyText={copyText}
-        onNotify={addToast}
-      />
-
-      {/* AI Comparison Brief Modal */}
-      <SynthesisBriefModal
-        open={synthesisState.open}
-        sourceLabel={synthesisState.sourceLabel}
-        bookmarks={synthesisState.bookmarks}
-        status={synthesisState.status}
-        brief={synthesisState.brief}
-        errorMessage={synthesisState.errorMessage}
-        onClose={cancelSynthesis}
-        onRegenerate={(focus) =>
-          void openSynthesisBrief(synthesisState.bookmarks, synthesisState.sourceLabel, focus)
-        }
-        onOpenReader={(bm) => {
-          cancelSynthesis();
-          openReaderForBookmark(bm);
+        bookmarkModal={{
+          bookmark: editingBookmark,
+          isReanalyzing: Boolean(editingBookmark && reanalyzingIds.includes(editingBookmark.id)),
+          onClose: () => setEditingBookmarkId(null),
+          onSave: updateBookmark,
+          onRequestDelete: requestDeleteBookmark,
+          onReanalyze: handleReanalyzeBookmark,
+          onToggleFavorite: toggleFavorite,
+          onOpenExternal: markViewed,
+          onOpenReader: (bookmark) => {
+            setEditingBookmarkId(null);
+            openReaderForBookmark(bookmark);
+          },
         }}
-        onCopyMarkdown={(md) => void copyText(md, 'Brief markdown copied')}
-      />
-
-      {/* Edit / Details Modal */}
-      <BookmarkModal
-        bookmark={editingBookmark}
-        isReanalyzing={Boolean(editingBookmark && reanalyzingIds.includes(editingBookmark.id))}
-        onClose={() => setEditingBookmarkId(null)}
-        onSave={updateBookmark}
-        onRequestDelete={requestDeleteBookmark}
-        onReanalyze={handleReanalyzeBookmark}
-        onToggleFavorite={toggleFavorite}
-        onOpenExternal={markViewed}
-        onOpenReader={(bm) => {
-          setEditingBookmarkId(null);
-          openReaderForBookmark(bm);
-        }}
-      />
-
-      {/* Destructive Confirm Dialog */}
-      <ConfirmDialog
-        open={Boolean(confirmState)}
-        title={confirmState?.title || ''}
-        description={confirmState?.description || ''}
-        confirmLabel={confirmState?.confirmLabel || 'Delete'}
+        confirmation={confirmState}
         onConfirm={() => confirmState?.onConfirm()}
-        onCancel={() => setConfirmState(null)}
-      />
-
-      {/* Toasts */}
-      <ToastHost
+        onCancelConfirmation={() => setConfirmState(null)}
         toasts={toasts}
-        onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
-      />
-    </>
+        onDismissToast={(id) => setToasts((prev) => prev.filter((toast) => toast.id !== id))}
+      />    </>
   );
 }
