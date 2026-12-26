@@ -1944,8 +1944,7 @@ export default function App() {
     activeNav === 'all' || activeNav === 'favorites' || activeNav === 'reading-list';
 
   return (
-    <>
-      <WorkspaceChrome
+    <WorkspaceChrome
         activeNav={activeNav}
         stats={stats}
         userName={user.name}
