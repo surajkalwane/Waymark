@@ -33,7 +33,8 @@ export function LibraryBulkActions({
   onRequestBulkDelete,
 }: LibraryBulkActionsProps) {
   return (
-    {selectedIds.length > 0 && (
+    <>
+      {selectedIds.length > 0 && (
                       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2553D6]/35 dark:border-[#4F7DF3]/40 bg-[#2553D6]/[0.06] dark:bg-[#4F7DF3]/[0.1] px-4 py-2.5 text-xs">
                         <div className="flex items-center gap-3">
                           <span className="font-semibold text-[#11141A] dark:text-[#F2F4F8] tabular-nums">
@@ -125,6 +126,7 @@ export function LibraryBulkActions({
                           </button>
                         </div>
                       </div>
-                    )}
+                      )}
+    </>
   );
 }
