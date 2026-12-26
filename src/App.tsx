@@ -2040,11 +2040,6 @@ export default function App() {
                 }}
               />
             )}
-   </>
-                )}
-              </>
-            )}
-
             {/* ALL BOOKMARKS / FAVORITES / READING LIST */}
             {showLibraryFilters && (
             <BookmarksLibraryView

@@ -118,6 +118,7 @@ export function DashboardView({
   } = actions;
 
   return (
+    <>
 
                 <div className="space-y-1">
                   <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#11141A] dark:text-[#F2F4F8]">
@@ -467,5 +468,6 @@ export function DashboardView({
                   </>
                 )}
               
+    </>
   );
 }
