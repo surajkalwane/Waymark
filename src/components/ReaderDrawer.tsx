@@ -4,20 +4,14 @@ import {
   ExternalLink,
   Heart,
   Highlighter,
-  Loader2,
   Pencil,
-  RefreshCw,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import {
-  CONTENT_TYPE_LABELS,
-  type Bookmark,
-  type BookmarkHighlight,
-} from '../types/bookmark';
-import { estimateReadingMinutes } from '../utils/libraryInsights';
-import { formatRelativeDate, isSafeHttpHref } from '../utils/urlUtils';
-import { COLOR_SWATCH, HIGHLIGHT_STYLES, ReaderHighlightsPanel } from './ReaderHighlightsPanel';
+import { useEffect, useState } from 'react';
+import type { Bookmark, BookmarkHighlight } from '../types/bookmark';
+import { isSafeHttpHref } from '../utils/urlUtils';
+import { COLOR_SWATCH, ReaderHighlightsPanel } from './ReaderHighlightsPanel';
+import { ReaderArticleContent } from './ReaderArticleContent';
 
 interface ReaderDrawerProps {
   bookmark: Bookmark | null;
@@ -31,59 +25,6 @@ interface ReaderDrawerProps {
   onOpenExternal: (bookmark: Bookmark) => void;
   onCopyText: (text: string, label?: string) => void;
   onNotify?: (tone: 'info' | 'success' | 'error', title: string, description?: string) => void;
-}
-
-function renderParagraphWithHighlights(
-  paragraph: string,
-  highlights: BookmarkHighlight[]
-): ReactNode {
-  if (!highlights.length) return paragraph;
-
-  const pLower = paragraph.toLowerCase();
-  const ranges: Array<{ start: number; end: number; color: NonNullable<BookmarkHighlight['color']> }> =
-    [];
-
-  for (const hl of highlights) {
-    const snippet = hl.text.trim();
-    if (snippet.length < 4) continue;
-    const idx = pLower.indexOf(snippet.toLowerCase());
-    if (idx !== -1) {
-      ranges.push({
-        start: idx,
-        end: idx + snippet.length,
-        color: hl.color || 'amber',
-      });
-    }
-  }
-
-  if (!ranges.length) return paragraph;
-
-  ranges.sort((a, b) => a.start - b.start);
-  const merged: typeof ranges = [];
-  for (const r of ranges) {
-    const last = merged[merged.length - 1];
-    if (!last || r.start >= last.end) {
-      merged.push(r);
-    }
-  }
-
-  const nodes: ReactNode[] = [];
-  let cursor = 0;
-  merged.forEach((r, idx) => {
-    if (r.start > cursor) {
-      nodes.push(paragraph.slice(cursor, r.start));
-    }
-    nodes.push(
-      <mark key={`hl-${idx}-${r.start}`} className={HIGHLIGHT_STYLES[r.color]}>
-        {paragraph.slice(r.start, r.end)}
-      </mark>
-    );
-    cursor = r.end;
-  });
-  if (cursor < paragraph.length) {
-    nodes.push(paragraph.slice(cursor));
-  }
-  return nodes;
 }
 
 export function ReaderDrawer({
@@ -101,7 +42,6 @@ export function ReaderDrawer({
 }: ReaderDrawerProps) {
   const [selectedSnippet, setSelectedSnippet] = useState('');
   const [activeColor, setActiveColor] = useState<NonNullable<BookmarkHighlight['color']>>('amber');
-  const articleRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setSelectedSnippet('');
@@ -116,36 +56,11 @@ export function ReaderDrawer({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [bookmark, onClose]);
 
-  const paragraphs = useMemo(() => {
-    const raw = (bookmark?.mainTextExcerpt || '').trim();
-    if (!raw) return [];
-    return raw
-      .split(/\n+/)
-      .map((p) => p.trim())
-      .filter((p) => p.length > 0);
-  }, [bookmark?.mainTextExcerpt]);
 
   if (!bookmark) return null;
 
   const highlights = bookmark.highlights || [];
   const safeHref = isSafeHttpHref(bookmark.url) ? bookmark.url : '#';
-  const readMinutes = estimateReadingMinutes(bookmark.mainTextExcerpt || bookmark.summary);
-
-  const captureBrowserSelection = () => {
-    const sel = window.getSelection();
-    if (!sel || sel.isCollapsed) {
-      setSelectedSnippet('');
-      return;
-    }
-    const anchor = sel.anchorNode;
-    if (!anchor || !articleRef.current?.contains(anchor)) {
-      return;
-    }
-    const text = sel.toString().replace(/\s+/g, ' ').trim();
-    if (text.length >= 6 && text.length <= 600) {
-      setSelectedSnippet(text);
-    }
-  };
 
   const addHighlight = (text: string, note?: string) => {
     const cleaned = text.replace(/\s+/g, ' ').trim().slice(0, 600);
@@ -298,122 +213,14 @@ export function ReaderDrawer({
 
         {/* Reader Body + Highlights Panel */}
         <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-[1fr_320px]">
-          {/* Article Prose */}
-          <div className="px-5 sm:px-10 py-8 border-b lg:border-b-0 lg:border-r border-[#E5E8EE] dark:border-white/[0.08]">
-            <article
-              ref={articleRef}
-              onMouseUp={captureBrowserSelection}
-              onKeyUp={captureBrowserSelection}
-              className="max-w-[65ch] mx-auto"
-            >
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#6B7585] dark:text-[#768092] tabular-nums">
-                <span className="font-mono">{bookmark.domain}</span>
-                <span aria-hidden="true">·</span>
-                <span>{CONTENT_TYPE_LABELS[bookmark.contentType]}</span>
-                <span aria-hidden="true">·</span>
-                <span>{readMinutes} min read</span>
-                <span aria-hidden="true">·</span>
-                <span>Saved {formatRelativeDate(bookmark.createdAt)}</span>
-                {bookmark.author && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>By {bookmark.author}</span>
-                  </>
-                )}
-              </div>
-
-              <h2
-                id="reader-drawer-title"
-                className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight text-[#11141A] dark:text-[#F2F4F8] leading-tight"
-              >
-                {bookmark.title}
-              </h2>
-
-              {bookmark.tags.length > 0 && (
-                <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#6B7585] dark:text-[#828C9E]">
-                  {bookmark.tags.map((tag, idx) => (
-                    <span key={tag} className="inline-flex items-center gap-2">
-                      {idx > 0 && <span aria-hidden="true">/</span>}
-                      <span>{tag}</span>
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {(bookmark.summary || bookmark.description) && (
-                <div className="mt-6 rounded-xl border border-[#E5E8EE] dark:border-white/[0.08] bg-[#F7F8FA] dark:bg-[#141821] p-4 space-y-2">
-                  <p className="text-xs font-semibold text-[#11141A] dark:text-[#F2F4F8]">
-                    Summary
-                  </p>
-                  <p className="text-sm leading-relaxed text-[#525C6B] dark:text-[#B6C0D0]">
-                    {bookmark.summary || bookmark.description}
-                  </p>
-                </div>
-              )}
-
-              <div className="mt-7 space-y-5">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs text-[#6B7585] dark:text-[#768092]">
-                    Select any text below or tap a paragraph action to save a highlight.
-                  </p>
-                  <button
-                    type="button"
-                    disabled={isFetchingText}
-                    onClick={() => onFetchArticleText(bookmark)}
-                    className="btn-press inline-flex items-center gap-1.5 text-xs font-medium text-[#2553D6] dark:text-[#7398F8] hover:underline disabled:opacity-50 whitespace-nowrap"
-                  >
-                    {isFetchingText ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                        Refreshing text
-                      </>
-                    ) : (
-                      <>
-                        <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                        {paragraphs.length > 0 ? 'Refresh text' : 'Fetch article text'}
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {paragraphs.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#CFD5E0] dark:border-white/15 px-5 py-10 text-center space-y-3">
-                    <p className="text-sm font-medium text-[#11141A] dark:text-[#F2F4F8]">
-                      No saved article text yet
-                    </p>
-                    <p className="text-xs text-[#525C6B] dark:text-[#9DA5B4] max-w-md mx-auto leading-relaxed">
-                      Fetch the readable text from this page or add a highlight quote manually from the highlights panel.
-                    </p>
-                    <button
-                      type="button"
-                      disabled={isFetchingText}
-                      onClick={() => onFetchArticleText(bookmark)}
-                      className="btn-press rounded-xl bg-[#2553D6] dark:bg-[#4F7DF3] px-4 py-2 text-xs font-medium text-white disabled:opacity-50"
-                    >
-                      {isFetchingText ? 'Fetching...' : 'Fetch article text'}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-4 text-[15px] sm:text-base leading-[1.75] text-[#1F242D] dark:text-[#E2E7F0]">
-                    {paragraphs.map((para, idx) => (
-                      <div key={idx} className="group relative pr-8">
-                        <p>{renderParagraphWithHighlights(para, highlights)}</p>
-                        <button
-                          type="button"
-                          onClick={() => addHighlight(para)}
-                          title="Highlight this paragraph"
-                          aria-label={`Highlight paragraph ${idx + 1}`}
-                          className="btn-press absolute right-0 top-1 p-1.5 rounded-lg opacity-0 group-hover:opacity-100 focus:opacity-100 text-[#6B7585] hover:text-[#2553D6] dark:hover:text-[#84A5FA] hover:bg-black/5 dark:hover:bg-white/5 transition-opacity"
-                        >
-                          <Highlighter className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </article>
-          </div>
+          <ReaderArticleContent
+            bookmark={bookmark}
+            isFetchingText={isFetchingText}
+            highlights={highlights}
+            onFetchArticleText={onFetchArticleText}
+            onAddHighlight={addHighlight}
+            onSelectionChange={setSelectedSnippet}
+          />
 
           <ReaderHighlightsPanel
             key={bookmark.id}
