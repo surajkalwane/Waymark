@@ -11,7 +11,7 @@ import {
 import { DashboardView } from './components/DashboardView';
 import { BookmarksLibraryView } from './components/BookmarksLibraryView';
 import { SettingsView } from './components/SettingsView';
-import { ToastHost, type ToastItem } from './components/ToastHost';
+import { ToastHost } from './components/ToastHost';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useBookmarkCapture } from './hooks/useBookmarkCapture';
 import { useReaderArticleText } from './hooks/useReaderArticleText';
@@ -28,6 +28,7 @@ import { useBookmarkCollectionActions, type ConfirmationState } from './hooks/us
 import { useLibraryOverview } from './hooks/useLibraryOverview';
 import { useBookmarkItemActions } from './hooks/useBookmarkItemActions';
 import { useWorkspaceNavigation } from './hooks/useWorkspaceNavigation';
+import { useToastNotifications } from './hooks/useToastNotifications';
 import { TopicsView } from './components/TopicsView';
 import { WorkspaceAuthScreen } from './components/WorkspaceAuthScreen';
 import { WorkspaceChrome } from './components/WorkspaceChrome';
@@ -113,7 +114,6 @@ export default function App() {
   const [editingBookmarkId, setEditingBookmarkId] = useState<string | null>(null);
   const [readerBookmarkId, setReaderBookmarkId] = useState<string | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmationState | null>(null);
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
   const isOnline = useOnlineStatus();
 
   const mainScrollRef = useRef<HTMLDivElement>(null);
@@ -149,16 +149,7 @@ export default function App() {
   });
 
 
-  const addToast = useCallback(
-    (tone: ToastItem['tone'], title: string, description?: string) => {
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setToasts((prev) => [...prev.slice(-3), { id, tone, title, description }]);
-      setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 4600);
-    },
-    []
-  );
+  const { toasts, addToast, dismissToast } = useToastNotifications();
 
   const { fetchingReaderTextId, handleFetchArticleText } = useReaderArticleText({
     activeUserIdRef,
@@ -485,7 +476,7 @@ export default function App() {
         />
         <ToastHost
           toasts={toasts}
-          onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+          onDismiss={dismissToast}
         />
       </>
     );
@@ -910,7 +901,7 @@ export default function App() {
         onConfirm={() => confirmState?.onConfirm()}
         onCancelConfirmation={() => setConfirmState(null)}
         toasts={toasts}
-        onDismissToast={(id) => setToasts((prev) => prev.filter((toast) => toast.id !== id))}
+        onDismissToast={dismissToast}
       />    </>
   );
 }
