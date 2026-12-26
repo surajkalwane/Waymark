@@ -18,7 +18,7 @@ import {
 } from '../types/bookmark';
 import { validateAndPrepareUrl } from '../utils/urlUtils';
 
-interface PaletteItem {
+export interface PaletteItem {
   id: string;
   group: 'Action' | 'Saved links' | 'Go to';
   label: string;
@@ -50,7 +50,6 @@ export function buildCommandPaletteItems({
   onNavigate,
   onToggleTheme,
 }: BuildCommandPaletteItemsOptions): PaletteItem[] {
-{
     const trimmed = input.trim();
     const qLower = trimmed.toLowerCase();
     const results: PaletteItem[] = [];
