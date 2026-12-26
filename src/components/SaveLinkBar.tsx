@@ -5,6 +5,7 @@ import {
   ImagePlus,
   Layers,
   Link2,
+  Loader2,
 } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import type { Bookmark, SaveProgressStage } from '../types/bookmark';
