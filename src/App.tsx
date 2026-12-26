@@ -30,6 +30,7 @@ import { useToastNotifications } from './hooks/useToastNotifications';
 import { useWorkspaceSettingsActions } from './hooks/useWorkspaceSettingsActions';
 import { useLibraryFilterState } from './hooks/useLibraryFilterState';
 import { useLibraryViewModel } from './hooks/useLibraryViewModel';
+import { getUnenrichedBookmarks } from './utils/bookmarkEnrichment';
 import { TopicsView } from './components/TopicsView';
 import { WorkspaceAuthScreen } from './components/WorkspaceAuthScreen';
 import { WorkspaceChrome } from './components/WorkspaceChrome';
@@ -243,17 +244,7 @@ export default function App() {
 
 
   const unenrichedBookmarks = useMemo(
-    () =>
-      bookmarks.filter((b) => {
-        if (b.analysisStatus === 'analyzing' || b.analysisStatus === 'failed') return false;
-        if (b.extractionStatus === 'failed') return false;
-        const alreadyAttemptedUnavailable =
-          b.analysisSource === 'unavailable' && Boolean(b.analysisWarning);
-        if (alreadyAttemptedUnavailable) return false;
-        const needsSummary = b.analysisSource !== 'ai' && b.analysisSource !== 'starter';
-        const needsEmbedding = preferences.enableSemanticSearch && !b.embedding;
-        return needsSummary || !b.summary || needsEmbedding;
-      }),
+    () => getUnenrichedBookmarks(bookmarks, preferences.enableSemanticSearch),
     [bookmarks, preferences.enableSemanticSearch]
   );
   const {
