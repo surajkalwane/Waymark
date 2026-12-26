@@ -610,9 +610,6 @@ export default function App() {
   }, [sortBy]);
 
   // Filtered + sorted library items (library toolbar filters only apply on library views, never leaking onto Dashboard)
-  const isLibraryNav =
-    activeNav === 'all' || activeNav === 'favorites' || activeNav === 'reading-list';
-
   const displayedResults = useMemo(
     () =>
       getDisplayedBookmarks({
