@@ -22,6 +22,7 @@ import { useBookmarkCapture } from './hooks/useBookmarkCapture';
 import { useReaderArticleText } from './hooks/useReaderArticleText';
 import { useThemeTransition } from './hooks/useThemeTransition';
 import { useWorkspacePersistence } from './hooks/useWorkspacePersistence';
+import { useGlobalKeyboardShortcuts } from './hooks/useGlobalKeyboardShortcuts';
 import { useLibraryMaintenance } from './hooks/useLibraryMaintenance';
 import { useLibrarySearch } from './hooks/useLibrarySearch';
 import { useLibraryIntelligence } from './hooks/useLibraryIntelligence';
@@ -180,38 +181,17 @@ export default function App() {
     synthesisState,
   } = useLibraryIntelligence({ bookmarks, isOnline, addToast, setSmartGroups });
 
-  // Global Cmd+K / Ctrl+K shortcut for command palette & Escape for mobile drawer
-  useEffect(() => {
-    if (!user) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        if (confirmState) return;
-        e.preventDefault();
-        setCommandPaletteOpen((open) => !open);
-      } else if (
-        e.key === 'Escape' &&
-        mobileMenuOpen &&
-        !confirmState &&
-        !commandPaletteOpen &&
-        !synthesisState.open &&
-        !editingBookmarkId &&
-        !readerBookmarkId
-      ) {
-        setMobileMenuOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    user,
-    confirmState,
+  useGlobalKeyboardShortcuts({
+    isAuthenticated: Boolean(user),
+    hasConfirmation: Boolean(confirmState),
     mobileMenuOpen,
     commandPaletteOpen,
-    synthesisState.open,
-    editingBookmarkId,
-    readerBookmarkId,
-  ]);
-
+    synthesisOpen: synthesisState.open,
+    hasEditingBookmark: Boolean(editingBookmarkId),
+    hasReaderBookmark: Boolean(readerBookmarkId),
+    setCommandPaletteOpen,
+    setMobileMenuOpen,
+  });
 
   const navigateTo = useCallback(
     (section: NavSection) => {
