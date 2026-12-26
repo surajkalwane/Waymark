@@ -42,6 +42,8 @@ export function useLibraryIntelligence({
   const [isClustering, setIsClustering] = useState(false);
   const [clusterError, setClusterError] = useState<string | null>(null);
 
+  const clearClusterError = useCallback(() => setClusterError(null), []);
+
   const cancelSynthesis = useCallback(() => {
     synthesisRequestIdRef.current += 1;
     setSynthesisState((prev) => ({ ...prev, open: false }));
@@ -119,6 +121,7 @@ export function useLibraryIntelligence({
 
   return {
     cancelSynthesis,
+    clearClusterError,
     clusterError,
     handleGenerateSmartGroups,
     isClustering,
