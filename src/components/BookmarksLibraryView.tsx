@@ -5,7 +5,6 @@ import { LibraryAnswerCard } from './LibraryAnswerCard';
 import { SaveLinkBar } from './SaveLinkBar';
 import { SearchBar } from './SearchBar';
 import { LibraryToolbar } from './LibraryToolbar';
-import { ALL_CONTENT_TYPES, CONTENT_TYPE_LABELS } from '../types/bookmark';
 import type {
   Bookmark,
   ContentTypeCategory,
@@ -212,7 +211,7 @@ export function BookmarksLibraryView({
                   viewMode={viewMode}
                   selectedIds={selectedIds}
                   bulkTagInput={bulkTagInput}
-                  visibleSlice={visibleSlice}
+                  visibleBookmarkIds={visibleSlice.map((item) => item.bookmark.id)}
                   aiConfigured={aiConfigured}
                   onFilterTopicChange={onFilterTopicChange}
                   onFilterTypeChange={onFilterTypeChange}
