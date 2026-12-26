@@ -117,7 +117,7 @@ export function SettingsView({
         onToggleThemeWithWipe={onToggleThemeWithWipe}
       />
 
-            <LibraryBackupSection
+      <LibraryBackupSection
         bookmarks={bookmarks}
         onImportFileContent={onImportFileContent}
         onImportError={onImportError}
