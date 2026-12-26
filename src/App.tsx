@@ -21,6 +21,7 @@ import { ToastHost, type ToastItem } from './components/ToastHost';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useBookmarkCapture } from './hooks/useBookmarkCapture';
 import { useLibraryMaintenance } from './hooks/useLibraryMaintenance';
+import { useLibrarySearch } from './hooks/useLibrarySearch';
 import {
   buildTopicSummaries,
   TopicsView,
@@ -31,9 +32,7 @@ import {
   type Bookmark,
   type BookmarkHighlight,
   type ContentTypeCategory,
-  type LibraryAnswerState,
   type NavSection,
-  type ParsedSearchIntent,
   type SearchHistoryItem,
   type SmartTopicGroup,
   type SortOption,
@@ -44,11 +43,9 @@ import {
 } from './types/bookmark';
 import {
   clusterLibraryTopics,
-  fetchLibraryAnswer,
   fetchServerHealth,
   previewLink,
   synthesizeComparisonBrief,
-  understandNaturalSearch,
   type ServerHealthResponse,
 } from './utils/api';
 import { parseImportedBookmarks } from './utils/importExport';
@@ -68,10 +65,6 @@ import {
 } from './utils/bookmarkMutations';
 import { selectResurfacedBookmarks } from './utils/libraryInsights';
 import { getPendingOfflineSyncBookmarks } from './utils/offlineSync';
-import {
-  parseNaturalQueryLocal,
-  rankBookmarksWithIntent,
-} from './utils/searchEngine';
 import {
   clearWorkspaceData,
   loadActiveUser,
@@ -137,9 +130,6 @@ export default function App() {
 
   // Search flow
   const [searchInput, setSearchInput] = useState('');
-  const [isSearching, setIsSearching] = useState(false);
-  const [activeIntent, setActiveIntent] = useState<ParsedSearchIntent | null>(null);
-  const [libraryAnswer, setLibraryAnswer] = useState<LibraryAnswerState | null>(null);
 
   // Smart grouping
   const [isClustering, setIsClustering] = useState(false);
@@ -180,7 +170,6 @@ export default function App() {
 
   const mainScrollRef = useRef<HTMLDivElement>(null);
   const scrollPositionsRef = useRef<Record<string, number>>({});
-  const answerReqIdRef = useRef(0);
   const synthesisReqIdRef = useRef(0);
   const handledSaveParamRef = useRef(false);
   const bookmarksRef = useRef<Bookmark[]>(bookmarks);
@@ -193,20 +182,6 @@ export default function App() {
   useEffect(() => {
     bookmarksRef.current = bookmarks;
   }, [bookmarks]);
-
-  // Clear bulk selection when filters or search intent change so hidden cards are never bulk-modified
-  useEffect(() => {
-    setSelectedIds([]);
-  }, [
-    activeNav,
-    filterTopic,
-    filterType,
-    filterDomain,
-    filterReadStatus,
-    filterDateRange,
-    activeSmartGroupId,
-    activeIntent,
-  ]);
 
   // Hydrate health status initially and when reconnecting
   useEffect(() => {
@@ -481,115 +456,38 @@ export default function App() {
       .slice(0, 6);
   }, [bookmarks]);
 
-  // Execute natural-language + semantic search with instant local results and parallel cited Q&A
-  const runSearch = useCallback(
-    async (rawQuery: string) => {
-      const q = rawQuery.trim();
-      if (!q) {
-        answerReqIdRef.current += 1;
-        setIsSearching(false);
-        setActiveIntent(null);
-        setLibraryAnswer(null);
-        return;
-      }
+  const {
+    activeIntent,
+    cancelSearch,
+    clearSearch,
+    isSearching,
+    libraryAnswer,
+    runSearch,
+  } = useLibrarySearch({
+    allTopics,
+    bookmarks,
+    isOnline,
+    semanticSearchEnabled: preferences.enableSemanticSearch,
+    aiConfigured: Boolean(serverHealth?.aiConfigured),
+    setSearchHistory,
+    setSearchInput,
+    setSortBy,
+    setVisibleLimit,
+  });
 
-      const reqId = ++answerReqIdRef.current;
-
-      // 1. Apply local natural-language intent & ranking IMMEDIATELY so users never see an empty flash
-      const localIntent = parseNaturalQueryLocal(q, allTopics);
-      setActiveIntent(localIntent);
-      setSortBy('relevance');
-      setVisibleLimit(PAGE_SIZE);
-
-      const localMatches = rankBookmarksWithIntent(bookmarks, localIntent);
-      setSearchHistory((prev) => {
-        const next: SearchHistoryItem[] = [
-          {
-            id: `${Date.now()}`,
-            query: q,
-            createdAt: new Date().toISOString(),
-            resultCount: localMatches.length,
-          },
-          ...prev.filter((item) => item.query.toLowerCase() !== q.toLowerCase()),
-        ];
-        return next.slice(0, 12);
-      });
-
-      const needsAiUpgrade = Boolean(
-        isOnline && preferences.enableSemanticSearch && serverHealth?.aiConfigured
-      );
-      setIsSearching(needsAiUpgrade);
-
-      // 2. Synthesize cited Q&A answer in parallel from top matched links when online
-      const answerPromise =
-        isOnline && serverHealth?.aiConfigured && localMatches.length > 0
-          ? (() => {
-              setLibraryAnswer({ status: 'loading', answer: null, citedIds: [] });
-              const topBookmarks = localMatches.slice(0, 8).map((m) => m.bookmark);
-              return fetchLibraryAnswer(q, topBookmarks).then((ans) => {
-                if (reqId !== answerReqIdRef.current) return;
-                setLibraryAnswer({
-                  status: ans.status,
-                  answer: ans.answer,
-                  citedIds: ans.citedIds,
-                  reason: ans.reason,
-                });
-              });
-            })()
-          : (() => {
-              setLibraryAnswer(null);
-              return Promise.resolve();
-            })();
-
-      // 3. Upgrade ranking with AI intent + semantic embeddings when enabled
-      if (needsAiUpgrade) {
-        try {
-          const res = await understandNaturalSearch(q, allTopics);
-          if (reqId !== answerReqIdRef.current) return;
-          if (res.ok && res.intent) {
-            const upgraded: ParsedSearchIntent = {
-              rawQuery: q,
-              semanticQuery: res.intent.semanticQuery || localIntent.semanticQuery,
-              keywords: res.intent.keywords.length ? res.intent.keywords : localIntent.keywords,
-              topics: res.intent.topics.length ? res.intent.topics : localIntent.topics,
-              contentTypes: res.intent.contentTypes.length
-                ? res.intent.contentTypes
-                : localIntent.contentTypes,
-              domains: res.intent.domains.length ? res.intent.domains : localIntent.domains,
-              readStatus:
-                res.intent.readStatus !== 'all'
-                  ? res.intent.readStatus
-                  : localIntent.readStatus,
-              favoritesOnly: res.intent.favoritesOnly || localIntent.favoritesOnly,
-              dateAfter: res.intent.dateAfter || localIntent.dateAfter,
-              dateBefore: res.intent.dateBefore || localIntent.dateBefore,
-              dateLabel: res.intent.dateLabel || localIntent.dateLabel,
-              usedAi: res.intent.usedAi,
-              usedSemanticEmbeddings: Boolean(res.intent.embedding),
-              embedding: res.intent.embedding,
-            };
-            setActiveIntent(upgraded);
-          }
-        } finally {
-          if (reqId === answerReqIdRef.current) {
-            setIsSearching(false);
-          }
-        }
-      }
-
-      await answerPromise;
-    },
-    [allTopics, bookmarks, isOnline, preferences.enableSemanticSearch, serverHealth?.aiConfigured]
-  );
-
-  const clearSearch = useCallback(() => {
-    answerReqIdRef.current += 1;
-    setIsSearching(false);
-    setSearchInput('');
-    setActiveIntent(null);
-    setLibraryAnswer(null);
-    if (sortBy === 'relevance') setSortBy('newest');
-  }, [sortBy]);
+  // Clear bulk selection when filters or search intent change so hidden cards are never bulk-modified
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [
+    activeNav,
+    filterTopic,
+    filterType,
+    filterDomain,
+    filterReadStatus,
+    filterDateRange,
+    activeSmartGroupId,
+    activeIntent,
+  ]);
 
   // Filtered + sorted library items (library toolbar filters only apply on library views, never leaking onto Dashboard)
   const displayedResults = useMemo(
@@ -981,7 +879,7 @@ export default function App() {
   // Workspace sign in / out
   const handleSignIn = (nextUser: WorkspaceUser) => {
     resetMaintenanceState(true);
-    answerReqIdRef.current += 1;
+    clearSearch();
     synthesisReqIdRef.current += 1;
     saveActiveUser(nextUser);
     const nextPrefs = loadPreferences(nextUser.id);
@@ -998,8 +896,6 @@ export default function App() {
     setActiveSmartGroupId(null);
     setActiveNav('dashboard');
     setSelectedIds([]);
-    setActiveIntent(null);
-    setLibraryAnswer(null);
     setSearchInput('');
     setReaderBookmarkId(null);
     setEditingBookmarkId(null);
@@ -1014,15 +910,13 @@ export default function App() {
 
   const handleSignOut = () => {
     resetMaintenanceState(true);
-    answerReqIdRef.current += 1;
+    clearSearch();
     synthesisReqIdRef.current += 1;
     saveActiveUser(null);
     bookmarksRef.current = [];
     setUser(null);
     setBookmarks([]);
     setSelectedIds([]);
-    setActiveIntent(null);
-    setLibraryAnswer(null);
     setActiveSmartGroupId(null);
     setSearchInput('');
     setReaderBookmarkId(null);
@@ -1125,10 +1019,7 @@ export default function App() {
                   onQueryChange: (value) => {
                     setSearchInput(value);
                     if (!value.trim()) {
-                      answerReqIdRef.current += 1;
-                      setIsSearching(false);
-                      setActiveIntent(null);
-                      setLibraryAnswer(null);
+                      clearSearch();
                     }
                   },
                   onSubmitSearch: runSearch,
@@ -1213,10 +1104,7 @@ export default function App() {
                 onQueryChange: (val) => {
                   setSearchInput(val);
                   if (!val.trim()) {
-                    answerReqIdRef.current += 1;
-                    setIsSearching(false);
-                    setActiveIntent(null);
-                    setLibraryAnswer(null);
+                    clearSearch();
                   }
                 },
                 onSubmitSearch: runSearch,
@@ -1386,14 +1274,13 @@ export default function App() {
                     confirmLabel: 'Delete everything',
                     onConfirm: () => {
                       resetMaintenanceState();
-                      answerReqIdRef.current += 1;
+                      cancelSearch();
                       clearWorkspaceData(activeWorkspaceId);
                       bookmarksRef.current = [];
                       setBookmarks([]);
                       setSearchHistory([]);
                       setSmartGroups([]);
                       setActiveSmartGroupId(null);
-                      setLibraryAnswer(null);
                       setDismissedResurfaceIds([]);
                       resetCaptureState();
                       setSelectedIds([]);
