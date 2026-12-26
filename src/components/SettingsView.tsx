@@ -1,11 +1,8 @@
 import {
-  LogOut,
   RefreshCw,
-  Trash2,
   Wifi,
   WifiOff,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import type { Bookmark, UserPreferences, WorkspaceUser } from '../types/bookmark';
 import type { ServerHealthResponse } from '../utils/api';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -13,6 +10,8 @@ import { LibraryBackupSection } from './LibraryBackupSection';
 import { BookmarkletSettingsSection } from './BookmarkletSettingsSection';
 import { AIProcessingSettingsSection } from './AIProcessingSettingsSection';
 import { ThemePreferenceSection } from './ThemePreferenceSection';
+import { WorkspaceProfileSection } from './WorkspaceProfileSection';
+import { PrivacyDataSection } from './PrivacyDataSection';
 
 interface SettingsViewProps {
   user: WorkspaceUser;
@@ -53,12 +52,6 @@ export function SettingsView({
   onRequestDeleteAll,
   onCopyText,
 }: SettingsViewProps) {
-  const [displayName, setDisplayName] = useState(user.name);
-  const sampleCount = bookmarks.filter((b) => b.analysisSource === 'starter').length;
-  useEffect(() => {
-    setDisplayName(user.name);
-  }, [user.id, user.name]);
-
   return (
     <div className="max-w-3xl space-y-6">
       <div>
@@ -132,91 +125,18 @@ export function SettingsView({
 
       <BookmarkletSettingsSection onCopyText={onCopyText} />
 
-            {/* Account & Workspace */}
-      <section className="rounded-2xl border border-[#E5E8EE] dark:border-white/[0.08] bg-white dark:bg-[#12151C] p-5 space-y-4">
-        <div>
-          <h3 className="text-sm font-semibold text-[#11141A] dark:text-[#F2F4F8]">
-            Workspace profile
-          </h3>
-          <p className="mt-1 text-xs text-[#525C6B] dark:text-[#9DA5B4]">
-            Your bookmarks are stored privately in this browser under your active workspace ({user.email}). Signing out preserves all saved data.
-          </p>
-        </div>
+      <WorkspaceProfileSection
+        user={user}
+        onUpdateUserName={onUpdateUserName}
+        onSignOut={onSignOut}
+      />
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (displayName.trim()) onUpdateUserName(displayName.trim());
-          }}
-          className="flex flex-col sm:flex-row gap-2.5 sm:items-end"
-        >
-          <div className="flex-1">
-            <label htmlFor="ws-display-name" className="block text-xs font-medium text-[#11141A] dark:text-[#F2F4F8] mb-1.5">
-              Display name
-            </label>
-            <input
-              id="ws-display-name"
-              type="text"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full rounded-xl border border-[#E5E8EE] dark:border-white/10 bg-[#F7F8FA] dark:bg-[#0B0D11] px-3.5 py-2 text-sm text-[#11141A] dark:text-[#F2F4F8]"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={!displayName.trim() || displayName.trim() === user.name}
-            title={!displayName.trim() ? 'Display name cannot be empty.' : 'Change your display name to save.'}
-            className="btn-press rounded-xl border border-[#E5E8EE] dark:border-white/10 px-4 py-2 text-sm font-medium text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
-          >
-            Update name
-          </button>
-        </form>
+      <PrivacyDataSection
+        bookmarks={bookmarks}
+        onClearSampleBookmarks={onClearSampleBookmarks}
+        onRequestDeleteAll={onRequestDeleteAll}
+      />
 
-        <div className="pt-2">
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="btn-press inline-flex items-center gap-2 rounded-xl border border-[#E5E8EE] dark:border-white/10 px-3.5 py-2 text-xs font-medium text-[#525C6B] dark:text-[#9DA5B4] hover:text-[#11141A] dark:hover:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
-          >
-            <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-            Sign out / switch workspace
-          </button>
-        </div>
-      </section>
-
-      {/* Privacy & Data Management (Separated Danger Zone) */}
-      <section className="rounded-2xl border border-rose-500/25 bg-rose-500/[0.03] p-5 space-y-4">
-        <div>
-          <h3 className="text-sm font-semibold text-rose-700 dark:text-rose-400">
-            Privacy &amp; data management
-          </h3>
-          <p className="mt-1 text-xs text-[#525C6B] dark:text-[#9DA5B4]">
-            Remove the starter sample links or permanently erase every bookmark and search entry stored in this workspace.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {sampleCount > 0 && (
-            <button
-              type="button"
-              onClick={onClearSampleBookmarks}
-              className="btn-press rounded-xl border border-[#E5E8EE] dark:border-white/10 bg-white dark:bg-[#171B24] px-4 py-2 text-xs font-medium text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
-            >
-              Remove {sampleCount} sample {sampleCount === 1 ? 'link' : 'links'}
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={bookmarks.length === 0}
-            title={bookmarks.length === 0 ? 'There are no saved bookmarks to delete.' : undefined}
-            onClick={onRequestDeleteAll}
-            className="btn-press inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-            Delete all saved data
-          </button>
-        </div>
-      </section>
     </div>
   );
 }
