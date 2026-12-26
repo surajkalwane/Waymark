@@ -74,6 +74,7 @@ export function SaveLinkBar({
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [quickNote, setQuickNote] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [quickOptionsResetKey, setQuickOptionsResetKey] = useState(0);
 
   const isBatchProcessing = Boolean(batchProgress);
   const isProcessing =
@@ -147,7 +148,7 @@ export function SaveLinkBar({
   const clearSharedExtras = () => {
     setQuickNote('');
     setSelectedTags([]);
-    setCustomTagInput('');
+    setQuickOptionsResetKey((key) => key + 1);
     setOptionsOpen(false);
   };
 
@@ -720,6 +721,7 @@ export function SaveLinkBar({
         {/* Optional quick note & tag picker */}
         {optionsOpen && (
           <QuickSaveOptions
+            resetKey={quickOptionsResetKey}
             quickNote={quickNote}
             onQuickNoteChange={setQuickNote}
             selectedTags={selectedTags}
