@@ -85,6 +85,7 @@ import {
   type ServerHealthResponse,
 } from './utils/api';
 import { parseImportedBookmarks } from './utils/importExport';
+import { buildImportedBookmarkRecords } from './utils/bookmarkImport';
 import { getDisplayedBookmarks } from './utils/bookmarkFilters';
 import {
   addTagToBookmarks,
@@ -1846,56 +1847,28 @@ export default function App() {
         addToast('error', 'Import failed', parsed.error);
         return;
       }
-      const existingNormalized = new Set(bookmarks.map((b) => b.normalizedUrl));
-      const newItems: Bookmark[] = [];
-      let duplicates = 0;
 
-      for (const draft of parsed.items) {
-        if (existingNormalized.has(draft.normalizedUrl)) {
-          duplicates += 1;
-          continue;
-        }
-        existingNormalized.add(draft.normalizedUrl);
-        newItems.push({
-          id: `imp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          url: draft.url,
-          normalizedUrl: draft.normalizedUrl,
-          domain: draft.domain,
-          title: draft.title,
-          description: draft.description,
-          summary: draft.summary,
-          thumbnail: null,
-          favicon: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(draft.domain)}&sz=64`,
-          tags: draft.tags,
-          contentType: draft.contentType,
-          keyTakeaways: draft.keyTakeaways,
-          suggestedSearchPhrases: draft.suggestedSearchPhrases,
-          notes: draft.notes,
-          isRead: draft.isRead,
-          isFavorite: draft.isFavorite,
-          createdAt: draft.createdAt,
-          updatedAt: new Date().toISOString(),
-          lastViewedAt: null,
-          analysisSource: draft.summary ? 'manual' : 'unavailable',
-          extractionStatus: 'ok',
-        });
-      }
+      const result = buildImportedBookmarkRecords(
+        bookmarksRef.current,
+        parsed.items,
+        new Date().toISOString(),
+        () => `imp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+      );
 
-      if (newItems.length > 0) {
-        const next = [...newItems, ...bookmarksRef.current];
-        bookmarksRef.current = next;
-        setBookmarks(next);
+      if (result.importedCount > 0) {
+        bookmarksRef.current = result.bookmarks;
+        setBookmarks(result.bookmarks);
       }
 
       addToast(
-        newItems.length > 0 ? 'success' : 'info',
-        `Imported ${newItems.length} ${newItems.length === 1 ? 'link' : 'links'} from ${fileName}`,
-        `${duplicates} duplicate${duplicates === 1 ? '' : 's'} skipped${
+        result.importedCount > 0 ? 'success' : 'info',
+        `Imported ${result.importedCount} ${result.importedCount === 1 ? 'link' : 'links'} from ${fileName}`,
+        `${result.duplicates} duplicate${result.duplicates === 1 ? '' : 's'} skipped${
           parsed.skippedInvalid ? `, ${parsed.skippedInvalid} invalid skipped` : ''
         }.`
       );
     },
-    [bookmarks, addToast]
+    [addToast]
   );
 
   // Workspace sign in / out
