@@ -1,7 +1,9 @@
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import type { ConfirmationState } from './useBookmarkCollectionActions';
 import type {
   Bookmark,
   NavSection,
+  SortOption,
   SearchHistoryItem,
   SmartTopicGroup,
   UserPreferences,
@@ -21,7 +23,6 @@ import {
 type AddToast = (tone: ToastItem['tone'], title: string, description?: string) => void;
 
 interface UseWorkspaceSessionOptions {
-  activeUserIdRef: MutableRefObject<string | null>;
   bookmarksRef: MutableRefObject<Bookmark[]>;
   addToast: AddToast;
   clearSearch: () => void;
@@ -33,7 +34,7 @@ interface UseWorkspaceSessionOptions {
   setBookmarks: Dispatch<SetStateAction<Bookmark[]>>;
   setPreferences: Dispatch<SetStateAction<UserPreferences>>;
   setViewMode: Dispatch<SetStateAction<ViewMode>>;
-  setSortBy: Dispatch<SetStateAction<UserPreferences['defaultSort']>>;
+  setSortBy: Dispatch<SetStateAction<SortOption>>;
   setSearchHistory: Dispatch<SetStateAction<SearchHistoryItem[]>>;
   setSmartGroups: Dispatch<SetStateAction<SmartTopicGroup[]>>;
   setActiveSmartGroupId: Dispatch<SetStateAction<string | null>>;
@@ -43,13 +44,12 @@ interface UseWorkspaceSessionOptions {
   setReaderBookmarkId: Dispatch<SetStateAction<string | null>>;
   setEditingBookmarkId: Dispatch<SetStateAction<string | null>>;
   setCommandPaletteOpen: Dispatch<SetStateAction<boolean>>;
-  setConfirmState: Dispatch<SetStateAction<unknown>>;
+  setConfirmState: Dispatch<SetStateAction<ConfirmationState | null>>;
   setMobileMenuOpen: Dispatch<SetStateAction<boolean>>;
   setDismissedResurfaceIds: Dispatch<SetStateAction<string[]>>;
 }
 
 export function useWorkspaceSession({
-  activeUserIdRef,
   bookmarksRef,
   addToast,
   clearSearch,
