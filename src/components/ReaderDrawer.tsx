@@ -4,9 +4,7 @@ import {
   ExternalLink,
   Heart,
   Highlighter,
-  Loader2,
   Pencil,
-  RefreshCw,
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
