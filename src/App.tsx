@@ -141,7 +141,7 @@ export default function App() {
   const [activeIntent, setActiveIntent] = useState<ParsedSearchIntent | null>(null);
   const [libraryAnswer, setLibraryAnswer] = useState<LibraryAnswerState | null>(null);
 
-  // Smart grouping, backfill, & link health
+  // Smart grouping
   const [isClustering, setIsClustering] = useState(false);
   const [clusterError, setClusterError] = useState<string | null>(null);
   const [dismissedResurfaceIds, setDismissedResurfaceIds] = useState<string[]>([]);
@@ -406,26 +406,7 @@ export default function App() {
     user,
   });
 
-  const {
-    backfillState,
-    handleReanalyzeBookmark,
-    handleStartBackfill,
-    handleStartHealthCheck,
-    handleStopBackfill,
-    handleStopHealthCheck,
-    linkHealthProgress,
-    reanalyzingIds,
-    resetMaintenanceState,
-  } = useLibraryMaintenance({
-    activeUserIdRef,
-    addToast,
-    bookmarks,
-    bookmarksRef,
-    isOnline,
-    preferences,
-    setBookmarks,
-    unenrichedBookmarks,
-  });
+
   const unenrichedBookmarks = useMemo(
     () =>
       bookmarks.filter((b) => {
@@ -440,6 +421,25 @@ export default function App() {
       }),
     [bookmarks, preferences.enableSemanticSearch]
   );
+  const {
+    backfillState,
+    handleReanalyzeBookmark,
+    handleStartBackfill,
+    handleStartHealthCheck,
+    handleStopBackfill,
+    handleStopHealthCheck,
+    linkHealthProgress,
+    reanalyzingIds,
+    resetMaintenanceState,
+  } = useLibraryMaintenance({
+    activeUserIdRef,
+    addToast,
+    bookmarksRef,
+    isOnline,
+    preferences,
+    setBookmarks,
+    unenrichedBookmarks,
+  });
   const topicSummaries = useMemo(() => buildTopicSummaries(bookmarks), [bookmarks]);
   const allTopics = useMemo(() => topicSummaries.map((t) => t.name), [topicSummaries]);
   const allDomains = useMemo(() => {

@@ -17,7 +17,6 @@ type AddToast = (tone: ToastItem['tone'], title: string, description?: string) =
 export interface UseLibraryMaintenanceOptions {
   activeUserIdRef: MutableRefObject<string | null>;
   addToast: AddToast;
-  bookmarks: Bookmark[];
   bookmarksRef: MutableRefObject<Bookmark[]>;
   isOnline: boolean;
   preferences: Pick<UserPreferences, 'enableSemanticSearch'>;
@@ -28,7 +27,6 @@ export interface UseLibraryMaintenanceOptions {
 export function useLibraryMaintenance({
   activeUserIdRef,
   addToast,
-  bookmarks,
   bookmarksRef,
   isOnline,
   preferences,
