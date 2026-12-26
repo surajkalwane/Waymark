@@ -26,12 +26,12 @@ import { useLibrarySearch } from './hooks/useLibrarySearch';
 import { useLibraryIntelligence } from './hooks/useLibraryIntelligence';
 import { useBookmarkCollectionActions, type ConfirmationState } from './hooks/useBookmarkCollectionActions';
 import { useLibraryOverview } from './hooks/useLibraryOverview';
+import { useBookmarkItemActions } from './hooks/useBookmarkItemActions';
 import { TopicsView } from './components/TopicsView';
 import { WorkspaceAuthScreen } from './components/WorkspaceAuthScreen';
 import { WorkspaceChrome } from './components/WorkspaceChrome';
 import {
   type Bookmark,
-  type BookmarkHighlight,
   type ContentTypeCategory,
   type NavSection,
   type SearchHistoryItem,
@@ -43,12 +43,6 @@ import {
 } from './types/bookmark';
 import type { ServerHealthResponse } from './utils/api';
 import { getDisplayedBookmarks } from './utils/bookmarkFilters';
-import {
-  markBookmarkViewed,
-  toggleBookmarkFavorite,
-  toggleBookmarkRead,
-  updateBookmarkHighlights,
-} from './utils/bookmarkMutations';
 import {
   clearWorkspaceData,
   loadActiveUser,
@@ -387,79 +381,27 @@ export default function App() {
     void handleSaveUrl(saveTarget);
   }, [user, clearSearch, handleSaveUrl]);
 
-  // Bookmark CRUD helpers
-  const toggleFavorite = useCallback((id: string) => {
-    setBookmarks((prev) => toggleBookmarkFavorite(prev, id, new Date().toISOString()));
-  }, []);
-
-  const toggleRead = useCallback((id: string) => {
-    setBookmarks((prev) => toggleBookmarkRead(prev, id, new Date().toISOString()));
-  }, []);
-
-  const markViewed = useCallback((bookmark: Bookmark) => {
-    setBookmarks((prev) => markBookmarkViewed(prev, bookmark.id, new Date().toISOString()));
-  }, []);
-
-  const openReaderForBookmark = useCallback(
-    (bookmark: Bookmark) => {
-      markViewed(bookmark);
-      setReaderBookmarkId(bookmark.id);
-    },
-    [markViewed]
-  );
-
-  const handleUpdateHighlights = useCallback((id: string, highlights: BookmarkHighlight[]) => {
-    setBookmarks((prev) =>
-      updateBookmarkHighlights(prev, id, highlights, new Date().toISOString())
-    );
-  }, []);
-
-  const updateBookmark = useCallback(
-    (id: string, updates: Partial<Bookmark>) => {
-      setBookmarks((prev) => prev.map((b) => (b.id === id ? { ...b, ...updates } : b)));
-      addToast('success', 'Changes saved');
-    },
-    [addToast]
-  );
-
-  const requestDeleteBookmark = useCallback(
-    (bookmark: Bookmark) => {
-      setConfirmState({
-        title: 'Delete this bookmark?',
-        description: `“${bookmark.title}” and its personal notes will be permanently removed from your library.`,
-        confirmLabel: 'Delete permanently',
-        onConfirm: () => {
-          bookmarksRef.current = bookmarksRef.current.filter((b) => b.id !== bookmark.id);
-          setBookmarks((prev) => prev.filter((b) => b.id !== bookmark.id));
-          setSelectedIds((prev) => prev.filter((id) => id !== bookmark.id));
-          if (editingBookmarkId === bookmark.id) setEditingBookmarkId(null);
-          if (readerBookmarkId === bookmark.id) setReaderBookmarkId(null);
-          setConfirmState(null);
-          addToast('success', 'Bookmark deleted');
-        },
-      });
-    },
-    [editingBookmarkId, readerBookmarkId, addToast]
-  );
-
-  const copyText = useCallback(
-    async (text: string, label = 'Copied to clipboard') => {
-      try {
-        await navigator.clipboard.writeText(text);
-        addToast('success', label);
-      } catch {
-        addToast('error', 'Could not copy automatically', 'Please select and copy the text manually.');
-      }
-    },
-    [addToast]
-  );
-
-  const copyUrl = useCallback(
-    async (url: string) => {
-      await copyText(url, 'Link copied to clipboard');
-    },
-    [copyText]
-  );
+  const {
+    toggleFavorite,
+    toggleRead,
+    markViewed,
+    openReaderForBookmark,
+    handleUpdateHighlights,
+    updateBookmark,
+    requestDeleteBookmark,
+    copyText,
+    copyUrl,
+  } = useBookmarkItemActions({
+    bookmarksRef,
+    setBookmarks,
+    setSelectedIds,
+    editingBookmarkId,
+    readerBookmarkId,
+    setEditingBookmarkId,
+    setReaderBookmarkId,
+    setConfirmState,
+    addToast,
+  });
 
   const {
     toggleSelect,
