@@ -94,8 +94,6 @@ export function BookmarkModal({
 
   const safeHref = isSafeHttpHref(bookmark.url) ? bookmark.url : '#';
 
-  const safeHref = isSafeHttpHref(bookmark.url) ? bookmark.url : '#';
-
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
