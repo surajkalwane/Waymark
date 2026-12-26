@@ -62,7 +62,6 @@ export function BookmarkModal({
       setSummary(bookmark.summary || bookmark.description || '');
       setContentType(bookmark.contentType);
       setTags(bookmark.tags);
-      setNewTag('');
       setNotes(bookmark.notes || '');
       setIsRead(bookmark.isRead);
       setError(null);
@@ -96,21 +95,6 @@ export function BookmarkModal({
   const safeHref = isSafeHttpHref(bookmark.url) ? bookmark.url : '#';
 
   const safeHref = isSafeHttpHref(bookmark.url) ? bookmark.url : '#';
-
-  const handleAddTag = () => {
-    const cleaned = newTag.trim().replace(/\s+/g, ' ').slice(0, 36);
-    if (!cleaned) return;
-    if (tags.some((t) => t.toLowerCase() === cleaned.toLowerCase())) {
-      setNewTag('');
-      return;
-    }
-    setTags((prev) => [...prev, cleaned].slice(0, 12));
-    setNewTag('');
-  };
-
-  const handleRemoveTag = (tagToRemove: string) => {
-    setTags((prev) => prev.filter((t) => t !== tagToRemove));
-  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
