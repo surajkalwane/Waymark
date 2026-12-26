@@ -89,6 +89,7 @@ export function SaveLinkBar({
     selectedImageUrlsToSave,
     resetImageScanState,
     handleImagePaste,
+    handleImageDrop,
   } = imageScanner;
 
   const parsedBatch = useMemo(() => extractUrlsFromText(batchText, 20), [batchText]);
