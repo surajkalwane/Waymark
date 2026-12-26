@@ -1,4 +1,5 @@
-import express, { type Express, type NextFunction, type Request, type Response } from 'express';
+import express, { type Express } from 'express';
+import { apiErrorHandler } from './apiErrorHandler';
 import { registerApiInfoRoutes } from './routes/apiInfo';
 import { registerImageExtractionRoutes } from './routes/imageExtraction';
 import { registerLinkCaptureRoutes } from './routes/linkCapture';
@@ -18,10 +19,9 @@ export function createApp(): Express {
 
   const apiRouter = express.Router();
 
-
   // Lightweight in-memory per-IP rate limiter for outbound fetching & AI endpoints
   const rateBuckets = new Map<string, { count: number; resetAt: number }>();
-  const checkRateLimit = (req: Request, res: Response, maxPerMinute = 45): boolean => {
+  const checkRateLimit = (req: express.Request, res: express.Response, maxPerMinute = 45): boolean => {
     const key = req.ip || 'local';
     const now = Date.now();
     if (rateBuckets.size > 500) {
@@ -47,36 +47,6 @@ export function createApp(): Express {
   apiRouter.use(express.json({ limit: '512kb' }));
   registerLinkCaptureRoutes(apiRouter, checkRateLimit);
   registerLibraryAiRoutes(apiRouter, checkRateLimit);
-
-  // Common JSON error handler
-  const apiErrorHandler = (err: unknown, _req: Request, res: Response, next: NextFunction) => {
-    if (res.headersSent) {
-      next(err);
-      return;
-    }
-    const errObj = err as { type?: string; status?: number; statusCode?: number; message?: string };
-    const statusCode =
-      errObj?.type === 'entity.too.large'
-        ? 413
-        : typeof errObj?.status === 'number'
-        ? errObj.status
-        : typeof errObj?.statusCode === 'number'
-        ? errObj.statusCode
-        : 400;
-    const message =
-      errObj?.type === 'entity.too.large'
-        ? 'Image payload is too large. Please upload or paste a smaller image.'
-        : errObj?.type === 'entity.parse.failed'
-        ? 'Invalid JSON request body.'
-        : errObj?.message || 'Unexpected API error.';
-    res.status(statusCode).json({
-      status: 'error',
-      error: message,
-      reason: message,
-      detectedContext: '',
-      links: [],
-    });
-  };
 
   apiRouter.use(apiErrorHandler);
 
