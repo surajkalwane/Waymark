@@ -1,5 +1,6 @@
 import { AlertCircle, Loader2, RefreshCw, Upload, X } from 'lucide-react';
 import type { useImageLinkScanner } from '../hooks/useImageLinkScanner';
+import { ImageLinkResultsChecklist } from './ImageLinkResultsChecklist';
 
 type CaptureMode = 'single' | 'batch' | 'image';
 type ImageScannerState = ReturnType<typeof useImageLinkScanner>;
