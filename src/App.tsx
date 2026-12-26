@@ -30,6 +30,7 @@ import { useBookmarkItemActions } from './hooks/useBookmarkItemActions';
 import { useWorkspaceNavigation } from './hooks/useWorkspaceNavigation';
 import { useToastNotifications } from './hooks/useToastNotifications';
 import { useLibraryFilterState } from './hooks/useLibraryFilterState';
+import { useLibraryViewModel } from './hooks/useLibraryViewModel';
 import { TopicsView } from './components/TopicsView';
 import { WorkspaceAuthScreen } from './components/WorkspaceAuthScreen';
 import { WorkspaceChrome } from './components/WorkspaceChrome';
@@ -42,7 +43,6 @@ import {
   type WorkspaceUser,
 } from './types/bookmark';
 import type { ServerHealthResponse } from './utils/api';
-import { getDisplayedBookmarks } from './utils/bookmarkFilters';
 import {
   clearWorkspaceData,
   loadActiveUser,
@@ -298,50 +298,26 @@ export default function App() {
     setVisibleLimit,
   });
 
-  // Clear bulk selection when filters or search intent change so hidden cards are never bulk-modified
-  useEffect(() => {
-    setSelectedIds([]);
-  }, [
+  const {
+    displayedResults,
+    editingBookmark,
+    readerBookmark,
+  } = useLibraryViewModel({
+    bookmarks,
     activeNav,
+    activeSmartGroup,
     filterTopic,
     filterType,
     filterDomain,
     filterReadStatus,
     filterDateRange,
-    activeSmartGroupId,
     activeIntent,
-  ]);
-
-  // Filtered + sorted library items (library toolbar filters only apply on library views, never leaking onto Dashboard)
-  const displayedResults = useMemo(
-    () =>
-      getDisplayedBookmarks({
-        bookmarks,
-        activeNav,
-        activeSmartGroup,
-        filterTopic,
-        filterType,
-        filterDomain,
-        filterReadStatus,
-        filterDateRange,
-        activeIntent,
-        searchInput,
-        sortBy,
-      }),
-    [
-      bookmarks,
-      activeNav,
-      activeSmartGroup,
-      filterTopic,
-      filterType,
-      filterDomain,
-      filterReadStatus,
-      filterDateRange,
-      activeIntent,
-      searchInput,
-      sortBy,
-    ]
-  );
+    searchInput,
+    sortBy,
+    editingBookmarkId,
+    readerBookmarkId,
+    setSelectedIds,
+  });
 
   // Bookmarklet / ?save=<url> quick-capture param
   useEffect(() => {
@@ -452,16 +428,6 @@ export default function App() {
     setMobileMenuOpen,
     setDismissedResurfaceIds,
   });
-
-  const editingBookmark = useMemo(
-    () => bookmarks.find((b) => b.id === editingBookmarkId) || null,
-    [bookmarks, editingBookmarkId]
-  );
-
-  const readerBookmark = useMemo(
-    () => bookmarks.find((b) => b.id === readerBookmarkId) || null,
-    [bookmarks, readerBookmarkId]
-  );
 
   if (!user) {
     return (
