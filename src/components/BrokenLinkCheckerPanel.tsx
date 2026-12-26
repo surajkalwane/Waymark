@@ -154,6 +154,7 @@ export function BrokenLinkCheckerPanel({
               </div>
             )}
           </div>
-        )}    </>
+        )}
+    </>
   );
 }
