@@ -56,7 +56,6 @@ export function ImageLinkCapturePanel({
           }}
         />
       {captureMode === 'image' ? (
-{captureMode === 'image' ? (
           <div
             className="space-y-3"
             onPaste={(e) => {
