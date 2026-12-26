@@ -21,6 +21,7 @@ import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useBookmarkCapture } from './hooks/useBookmarkCapture';
 import { useReaderArticleText } from './hooks/useReaderArticleText';
 import { useThemeTransition } from './hooks/useThemeTransition';
+import { useWorkspacePersistence } from './hooks/useWorkspacePersistence';
 import { useLibraryMaintenance } from './hooks/useLibraryMaintenance';
 import { useLibrarySearch } from './hooks/useLibrarySearch';
 import { useLibraryIntelligence } from './hooks/useLibraryIntelligence';
@@ -43,10 +44,7 @@ import {
   type ViewMode,
   type WorkspaceUser,
 } from './types/bookmark';
-import {
-  fetchServerHealth,
-  type ServerHealthResponse,
-} from './utils/api';
+import type { ServerHealthResponse } from './utils/api';
 import { parseImportedBookmarks } from './utils/importExport';
 import { buildImportedBookmarkRecords } from './utils/bookmarkImport';
 import { getDisplayedBookmarks } from './utils/bookmarkFilters';
@@ -67,10 +65,6 @@ import {
   loadSearchHistory,
   loadSmartGroups,
   saveActiveUser,
-  saveBookmarks,
-  savePreferences,
-  saveSearchHistory,
-  saveSmartGroups,
 } from './utils/storage';
 
 const PAGE_SIZE = 12;
@@ -144,52 +138,18 @@ export default function App() {
   const bookmarksRef = useRef<Bookmark[]>(bookmarks);
   const activeUserIdRef = useRef<string | null>(user?.id ?? null);
 
-  useEffect(() => {
-    activeUserIdRef.current = user?.id ?? null;
-  }, [user?.id]);
+  useWorkspacePersistence({
+    activeUserIdRef,
+    bookmarks,
+    bookmarksRef,
+    isOnline,
+    preferences,
+    searchHistory,
+    setServerHealth,
+    smartGroups,
+    user,
+  });
 
-  useEffect(() => {
-    bookmarksRef.current = bookmarks;
-  }, [bookmarks]);
-
-  // Hydrate health status initially and when reconnecting
-  useEffect(() => {
-    if (!isOnline) return;
-    fetchServerHealth()
-      .then((h) => setServerHealth(h))
-      .catch(() => setServerHealth(null));
-  }, [isOnline]);
-
-  // Sync Tailwind dark class with theme preference
-  useEffect(() => {
-    const root = document.documentElement;
-    if (preferences.theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-  }, [preferences.theme]);
-
-  // Persist workspace data cleanly on changes
-  useEffect(() => {
-    if (!user) return;
-    saveBookmarks(user.id, bookmarks);
-  }, [user, bookmarks]);
-
-  useEffect(() => {
-    if (!user) return;
-    savePreferences(user.id, preferences);
-  }, [user, preferences]);
-
-  useEffect(() => {
-    if (!user) return;
-    saveSearchHistory(user.id, searchHistory);
-  }, [user, searchHistory]);
-
-  useEffect(() => {
-    if (!user) return;
-    saveSmartGroups(user.id, smartGroups);
-  }, [user, smartGroups]);
 
   const addToast = useCallback(
     (tone: ToastItem['tone'], title: string, description?: string) => {
