@@ -26,6 +26,7 @@ export function SaveLinkStatus({
   onDismissDuplicate,
 }: SaveLinkStatusProps) {
   return (
+    <>
       {/* Instant save progress tracker */}
       {isProcessing && (
         <div
@@ -107,5 +108,6 @@ export function SaveLinkStatus({
           <span>{stageMessage}</span>
         </div>
       )}
-    );
+    </>
+  );
 }
