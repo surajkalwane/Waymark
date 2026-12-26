@@ -6,6 +6,7 @@ import {
   getPendingOfflineSyncBookmarks,
   inferOfflineContentType,
   isNetworkOfflineError,
+  shouldRetryOfflineSync,
 } from './offlineSync';
 
 test('isNetworkOfflineError distinguishes offline fetch failures from validation errors', () => {
@@ -55,4 +56,10 @@ test('buildOfflineBookmarkDraft marks bookmark for automatic sync when reconnect
   ]);
   assert.equal(pending.length, 1);
   assert.equal(pending[0].id, draft.id);
+});
+
+
+test('failed webpage previews remain queued for a later offline-sync retry', () => {
+  assert.equal(shouldRetryOfflineSync(false), true);
+  assert.equal(shouldRetryOfflineSync(true), false);
 });
