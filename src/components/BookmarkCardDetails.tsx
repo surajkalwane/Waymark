@@ -1,4 +1,4 @@
-import { CheckCheck, Globe } from 'lucide-react';
+import { CheckCheck, Globe, Loader2 } from 'lucide-react';
 import type { Bookmark } from '../types/bookmark';
 import { BookmarkCardActionMenu } from './BookmarkCardActionMenu';
 import { CONTENT_TYPE_LABELS } from '../types/bookmark';
