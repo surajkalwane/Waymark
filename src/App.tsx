@@ -171,38 +171,6 @@ export default function App() {
       .catch(() => setServerHealth(null));
   }, [isOnline]);
 
-  // Global Cmd+K / Ctrl+K shortcut for command palette & Escape for mobile drawer
-  useEffect(() => {
-    if (!user) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        if (confirmState) return;
-        e.preventDefault();
-        setCommandPaletteOpen((open) => !open);
-      } else if (
-        e.key === 'Escape' &&
-        mobileMenuOpen &&
-        !confirmState &&
-        !commandPaletteOpen &&
-        !synthesisState.open &&
-        !editingBookmarkId &&
-        !readerBookmarkId
-      ) {
-        setMobileMenuOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    user,
-    confirmState,
-    mobileMenuOpen,
-    commandPaletteOpen,
-    synthesisState.open,
-    editingBookmarkId,
-    readerBookmarkId,
-  ]);
-
   // Sync Tailwind dark class with theme preference
   useEffect(() => {
     const root = document.documentElement;
@@ -254,6 +222,39 @@ export default function App() {
     cancelSynthesis,
     synthesisState,
   } = useLibraryIntelligence({ bookmarks, isOnline, addToast, setSmartGroups });
+
+  // Global Cmd+K / Ctrl+K shortcut for command palette & Escape for mobile drawer
+  useEffect(() => {
+    if (!user) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        if (confirmState) return;
+        e.preventDefault();
+        setCommandPaletteOpen((open) => !open);
+      } else if (
+        e.key === 'Escape' &&
+        mobileMenuOpen &&
+        !confirmState &&
+        !commandPaletteOpen &&
+        !synthesisState.open &&
+        !editingBookmarkId &&
+        !readerBookmarkId
+      ) {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    user,
+    confirmState,
+    mobileMenuOpen,
+    commandPaletteOpen,
+    synthesisState.open,
+    editingBookmarkId,
+    readerBookmarkId,
+  ]);
+
 
   const navigateTo = useCallback(
     (section: NavSection) => {
@@ -1282,14 +1283,13 @@ export default function App() {
         status={synthesisState.status}
         brief={synthesisState.brief}
         errorMessage={synthesisState.errorMessage}
-        onClose={() => {
-          resetIntelligence();
-              }}
+        onClose={cancelSynthesis}
         onRegenerate={(focus) =>
           void openSynthesisBrief(synthesisState.bookmarks, synthesisState.sourceLabel, focus)
         }
         onOpenReader={(bm) => {
-                openReaderForBookmark(bm);
+          cancelSynthesis();
+          openReaderForBookmark(bm);
         }}
         onCopyMarkdown={(md) => void copyText(md, 'Brief markdown copied')}
       />
