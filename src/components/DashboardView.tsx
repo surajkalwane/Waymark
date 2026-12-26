@@ -240,7 +240,7 @@ export function DashboardView({
                           <div className="pt-2 text-center">
                             <button
                               type="button"
-                              onClick={() => setVisibleLimit((prev) => prev + PAGE_SIZE)}
+                              onClick={onShowMore}
                               className="btn-press rounded-xl border border-[#E5E8EE] dark:border-white/10 bg-white dark:bg-[#12151C] px-5 py-2.5 text-sm font-medium text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
                             >
                               Show more ({displayedResults.length - visibleLimit} remaining)
@@ -420,11 +420,7 @@ export function DashboardView({
                             <button
                               key={t.name}
                               type="button"
-                              onClick={() => {
-                                setActiveSmartGroupId(null);
-                                setFilterTopic(t.name);
-                                onNavigate('all');
-                              }}
+                              onClick={() => onDashboardTagClick(t.name)}
                               className="btn-press rounded-xl border border-[#E5E8EE] dark:border-white/[0.08] bg-white dark:bg-[#12151C] px-4 py-3 text-left hover:border-[#CFD5E0] dark:hover:border-white/[0.18] transition-colors"
                             >
                               <span className="block text-sm font-medium text-[#11141A] dark:text-[#F2F4F8] truncate">

@@ -1,7 +1,4 @@
 import {
-  Search,
-} from 'lucide-react';
-import {
   useCallback,
   useEffect,
   useMemo,
