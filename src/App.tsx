@@ -1980,6 +1980,111 @@ export default function App() {
             });
           });
         }}
+        overlays={
+          <>
+                  {/* Global Cmd+K Command Palette */}
+                  <CommandPalette
+                    open={commandPaletteOpen}
+                    bookmarks={bookmarks}
+                    theme={preferences.theme}
+                    onClose={() => setCommandPaletteOpen(false)}
+                    onSaveUrl={(url) => {
+                      if (activeNav !== 'dashboard' && activeNav !== 'all') {
+                        navigateTo('dashboard');
+                      }
+                      clearSearch();
+                      void handleSaveUrl(url);
+                    }}
+                    onAskSearch={(query) => {
+                      setSearchInput(query);
+                      if (activeNav !== 'dashboard' && activeNav !== 'all') {
+                        navigateTo('dashboard');
+                      }
+                      void runSearch(query);
+                    }}
+                    onOpenBookmark={openReaderForBookmark}
+                    onNavigate={navigateTo}
+                    onToggleTheme={() =>
+                      setPreferences((prev) => ({
+                        ...prev,
+                        theme: prev.theme === 'dark' ? 'light' : 'dark',
+                      }))
+                    }
+                  />
+            
+                  {/* Reader Drawer & Highlights */}
+                  <ReaderDrawer
+                    bookmark={readerBookmark}
+                    isFetchingText={Boolean(readerBookmark && fetchingReaderTextId === readerBookmark.id)}
+                    onClose={() => setReaderBookmarkId(null)}
+                    onToggleRead={toggleRead}
+                    onToggleFavorite={toggleFavorite}
+                    onEditDetails={(bm) => {
+                      setReaderBookmarkId(null);
+                      setEditingBookmarkId(bm.id);
+                    }}
+                    onFetchArticleText={handleFetchArticleText}
+                    onUpdateHighlights={handleUpdateHighlights}
+                    onOpenExternal={markViewed}
+                    onCopyText={copyText}
+                    onNotify={addToast}
+                  />
+            
+                  {/* AI Comparison Brief Modal */}
+                  <SynthesisBriefModal
+                    open={synthesisState.open}
+                    sourceLabel={synthesisState.sourceLabel}
+                    bookmarks={synthesisState.bookmarks}
+                    status={synthesisState.status}
+                    brief={synthesisState.brief}
+                    errorMessage={synthesisState.errorMessage}
+                    onClose={() => {
+                      synthesisReqIdRef.current += 1;
+                      setSynthesisState((prev) => ({ ...prev, open: false }));
+                    }}
+                    onRegenerate={(focus) =>
+                      void openSynthesisBrief(synthesisState.bookmarks, synthesisState.sourceLabel, focus)
+                    }
+                    onOpenReader={(bm) => {
+                      setSynthesisState((prev) => ({ ...prev, open: false }));
+                      openReaderForBookmark(bm);
+                    }}
+                    onCopyMarkdown={(md) => void copyText(md, 'Brief markdown copied')}
+                  />
+            
+                  {/* Edit / Details Modal */}
+                  <BookmarkModal
+                    bookmark={editingBookmark}
+                    isReanalyzing={Boolean(editingBookmark && reanalyzingIds.includes(editingBookmark.id))}
+                    onClose={() => setEditingBookmarkId(null)}
+                    onSave={updateBookmark}
+                    onRequestDelete={requestDeleteBookmark}
+                    onReanalyze={handleReanalyzeBookmark}
+                    onToggleFavorite={toggleFavorite}
+                    onOpenExternal={markViewed}
+                    onOpenReader={(bm) => {
+                      setEditingBookmarkId(null);
+                      openReaderForBookmark(bm);
+                    }}
+                  />
+            
+                  {/* Destructive Confirm Dialog */}
+                  <ConfirmDialog
+                    open={Boolean(confirmState)}
+                    title={confirmState?.title || ''}
+                    description={confirmState?.description || ''}
+                    confirmLabel={confirmState?.confirmLabel || 'Delete'}
+                    onConfirm={() => confirmState?.onConfirm()}
+                    onCancel={() => setConfirmState(null)}
+                  />
+            
+                  {/* Toasts */}
+                  <ToastHost
+                    toasts={toasts}
+                    onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+                  />
+          </>
+        }
       >
             {/* DASHBOARD */}
             {activeNav === 'dashboard' && (
@@ -2820,77 +2925,7 @@ export default function App() {
             {/* TOPICS VIEW */}
             {activeNav === 'topics' && (
               <TopicsView
-                bookmarks={bookmarks}
-                smartGroups={smartGroups}
-                isClustering={isClustering}
-                clusterError={clusterError}
-                aiConfigured={Boolean(serverHealth?.aiConfigured)}
-                unenrichedCount={unenrichedBookmarks.length}
-                backfillState={backfillState}
-                linkHealthProgress={linkHealthProgress}
-                onSelectTopic={(topic) => {
-                  setActiveSmartGroupId(null);
-                  setFilterTopic(topic);
-                  navigateTo('all');
-                }}
-                onRenameTag={handleRenameTag}
-                onDeleteTag={handleDeleteTag}
-                onMergeTag={handleMergeTag}
-                onGenerateSmartGroups={handleGenerateSmartGroups}
-                onSelectSmartGroup={handleSelectSmartGroup}
-                onSynthesizeGroup={(group) => {
-                  const groupBookmarks = group.bookmarkIds
-                    .map((id) => bookmarksById.get(id))
-                    .filter((b): b is Bookmark => Boolean(b));
-                  void openSynthesisBrief(groupBookmarks, group.name);
-                }}
-                onClearSmartGroups={handleClearSmartGroups}
-                onStartBackfill={handleStartBackfill}
-                onStopBackfill={handleStopBackfill}
-                onStartHealthCheck={handleStartHealthCheck}
-                onStopHealthCheck={handleStopHealthCheck}
-                onOpenReader={openReaderForBookmark}
-                onDeleteBookmark={requestDeleteBookmark}
-              />
-            )}
-
-            {/* SETTINGS VIEW */}
-            {activeNav === 'settings' && (
-              <SettingsView
-                user={user}
-                preferences={preferences}
-                bookmarks={bookmarks}
-                serverHealth={serverHealth}
-                isOnline={isOnline}
-                pendingSyncCount={pendingOfflineBookmarks.length}
-                isSyncingOffline={isSyncingOffline}
-                onSyncPendingOffline={() => void syncPendingOfflineBookmarks()}
-                onUpdatePreferences={(patch) =>
-                  setPreferences((prev) => ({ ...prev, ...patch }))
-                }
-                onToggleThemeWithWipe={handleToggleThemeWithWipe}
-                onImportFileContent={handleImportFile}
-                onImportError={(msg) => addToast('error', 'Import failed', msg)}
-                onCopyText={copyText}
-                onUpdateUserName={(newName) => {
-                  const updated = { ...user, name: newName };
-                  saveActiveUser(updated);
-                  setUser(updated);
-                  setKnownWorkspaces(loadKnownWorkspaces());
-                  addToast('success', 'Workspace name updated');
-                }}
-                onSignOut={handleSignOut}
-                onClearSampleBookmarks={() => {
-                  const removed = bookmarksRef.current.filter((b) => b.analysisSource === 'starter').length;
-                  const next = bookmarksRef.current.filter((b) => b.analysisSource !== 'starter');
-                  bookmarksRef.current = next;
-                  setBookmarks(next);
-                  addToast('success', `Removed ${removed} sample ${removed === 1 ? 'link' : 'links'}`);
-                }}
-                onRequestDeleteAll={() => {
-                  setConfirmState({
-                    title: 'Permanently delete all saved data?',
-                    description: `This removes all ${bookmarks.length} bookmarks and search history stored in “${user.name}”. Export a JSON backup first if you want a copy.`,
+                bookmabookmarks and search history stored in “${user.name}”. Export a JSON backup first if you want a copy.`,
                     confirmLabel: 'Delete everything',
                     onConfirm: () => {
                       backfillCancelRef.current = true;
@@ -3021,7 +3056,7 @@ export default function App() {
         toasts={toasts}
         onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
       />
-    </>
+  </WorkspaceChrome>
   );
 }
 
