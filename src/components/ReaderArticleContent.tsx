@@ -1,5 +1,5 @@
 import { Highlighter, Loader2, RefreshCw } from 'lucide-react';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, type ReactNode } from 'react';
 import {
   CONTENT_TYPE_LABELS,
   type Bookmark,
@@ -21,7 +21,7 @@ interface ReaderArticleContentProps {
 function renderParagraphWithHighlights(
   paragraph: string,
   highlights: BookmarkHighlight[]
-): React.ReactNode {
+): ReactNode {
   if (!highlights.length) return paragraph;
 
   const pLower = paragraph.toLowerCase();
@@ -52,7 +52,7 @@ function renderParagraphWithHighlights(
     }
   }
 
-  const nodes: React.ReactNode[] = [];
+  const nodes: ReactNode[] = [];
   let cursor = 0;
   merged.forEach((range, idx) => {
     if (range.start > cursor) {
