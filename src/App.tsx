@@ -21,6 +21,7 @@ import { useGlobalKeyboardShortcuts } from './hooks/useGlobalKeyboardShortcuts';
 import { useBookmarkImport } from './hooks/useBookmarkImport';
 import { useWorkspaceSession } from './hooks/useWorkspaceSession';
 import { AppOverlayLayer } from './components/AppOverlayLayer';
+import { useSettingsActions } from './hooks/useSettingsActions';
 import { useLibraryMaintenance } from './hooks/useLibraryMaintenance';
 import { useLibrarySearch } from './hooks/useLibrarySearch';
 import { useLibraryIntelligence } from './hooks/useLibraryIntelligence';
@@ -54,14 +55,12 @@ import {
 import { selectResurfacedBookmarks } from './utils/libraryInsights';
 import { getPendingOfflineSyncBookmarks } from './utils/offlineSync';
 import {
-  clearWorkspaceData,
   loadActiveUser,
   loadBookmarks,
   loadKnownWorkspaces,
   loadPreferences,
   loadSearchHistory,
   loadSmartGroups,
-  saveActiveUser,
 } from './utils/storage';
 
 const PAGE_SIZE = 12;
@@ -574,6 +573,31 @@ export default function App() {
     setDismissedResurfaceIds,
   });
 
+  const {
+    handleUpdateUserName,
+    handleClearSampleBookmarks,
+    handleRequestDeleteAll,
+  } = useSettingsActions({
+    user,
+    activeWorkspaceId,
+    bookmarks,
+    bookmarksRef,
+    addToast,
+    setUser,
+    setKnownWorkspaces,
+    setBookmarks,
+    setConfirmState,
+    resetMaintenanceState,
+    cancelSearch,
+    clearWorkspaceData,
+    setSearchHistory,
+    setSmartGroups,
+    setActiveSmartGroupId,
+    setDismissedResurfaceIds,
+    resetCaptureState,
+    setSelectedIds,
+  });
+
   const editingBookmark = useMemo(
     () => bookmarks.find((b) => b.id === editingBookmarkId) || null,
     [bookmarks, editingBookmarkId]
@@ -898,14 +922,10 @@ export default function App() {
                 onImportFileContent={handleImportFile}
                 onImportError={(msg) => addToast('error', 'Import failed', msg)}
                 onCopyText={copyText}
-                onUpdateUserName={(newName) => {
-                  const updated = { ...user, name: newName };
-                  saveActiveUser(updated);
-                  setUser(updated);
-                  setKnownWorkspaces(loadKnownWorkspaces());
-                  addToast('success', 'Workspace name updated');
-                }}
+                onUpdateUserName={handleUpdateUserName}
                 onSignOut={handleSignOut}
+                onClearSampleBookmarks={handleClearSampleBookmarks}
+                onRequestDeleteAll={handleRequestDeleteAll}
                 onClearSampleBookmarks={() => {
                   const removed = bookmarksRef.current.filter((b) => b.analysisSource === 'starter').length;
                   const next = bookmarksRef.current.filter((b) => b.analysisSource !== 'starter');
