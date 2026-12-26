@@ -26,8 +26,6 @@ import { BookmarkModal } from './components/BookmarkModal';
 import { CommandPalette } from './components/CommandPalette';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { LibraryAnswerCard } from './components/LibraryAnswerCard';
-import { OfflineIndicator } from './components/OfflineIndicator';
-import { PWAInstallButton } from './components/PWAInstallButton';
 import { ReaderDrawer } from './components/ReaderDrawer';
 import {
   SaveLinkBar,
