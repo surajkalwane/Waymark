@@ -9,20 +9,17 @@ import {
   Heart,
   Loader2,
   MessageSquare,
-  MoreHorizontal,
-  Pencil,
-  RefreshCw,
-  Trash2,
   Video,
   Wrench,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CONTENT_TYPE_LABELS,
   type Bookmark,
   type ContentTypeCategory,
   type ViewMode,
 } from '../types/bookmark';
+import { BookmarkCardActionMenu } from './BookmarkCardActionMenu';
 import { formatRelativeDate, isSafeHttpHref } from '../utils/urlUtils';
 
 interface BookmarkCardProps {
@@ -83,9 +80,7 @@ export function BookmarkCard({
 }: BookmarkCardProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const [faviconFailed, setFaviconFailed] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [heartPulseKey, setHeartPulseKey] = useState(0);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setImgFailed(false);
@@ -94,24 +89,6 @@ export function BookmarkCard({
   useEffect(() => {
     setFaviconFailed(false);
   }, [bookmark.favicon]);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
-    };
-    document.addEventListener('mousedown', handleOutside);
-    document.addEventListener('keydown', handleEsc);
-    return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('keydown', handleEsc);
-    };
-  }, [menuOpen]);
 
   const safeHref = isSafeHttpHref(bookmark.url) ? bookmark.url : '#';
   const TypeIcon = TYPE_ICONS[bookmark.contentType] || Globe;
@@ -284,41 +261,16 @@ export function BookmarkCard({
             <CheckCheck className="w-4 h-4" aria-hidden="true" />
           </button>
 
-          <ActionMenu
-            menuRef={menuRef}
-            open={menuOpen}
-            onToggle={() => setMenuOpen((o) => !o)}
+          <BookmarkCardActionMenu
             bookmark={bookmark}
             safeHref={safeHref}
             isReanalyzing={isReanalyzing}
-            onOpenExternal={() => {
-              setMenuOpen(false);
-              onOpenExternal(bookmark);
-            }}
-            onOpenReader={
-              onOpenReader
-                ? () => {
-                    setMenuOpen(false);
-                    onOpenReader(bookmark);
-                  }
-                : undefined
-            }
-            onEdit={() => {
-              setMenuOpen(false);
-              onEdit(bookmark);
-            }}
-            onReanalyze={() => {
-              setMenuOpen(false);
-              onReanalyze(bookmark);
-            }}
-            onCopyUrl={() => {
-              setMenuOpen(false);
-              onCopyUrl(bookmark.url);
-            }}
-            onDelete={() => {
-              setMenuOpen(false);
-              onDelete(bookmark);
-            }}
+            onOpenExternal={onOpenExternal}
+            onOpenReader={onOpenReader}
+            onEdit={onEdit}
+            onReanalyze={onReanalyze}
+            onCopyUrl={onCopyUrl}
+            onDelete={onDelete}
           />
         </div>
       </article>
@@ -510,170 +462,22 @@ export function BookmarkCard({
             </div>
 
             <div className="flex items-center shrink-0">
-              <ActionMenu
-                menuRef={menuRef}
-                open={menuOpen}
-                onToggle={() => setMenuOpen((o) => !o)}
+              <BookmarkCardActionMenu
                 bookmark={bookmark}
                 safeHref={safeHref}
                 isReanalyzing={isReanalyzing}
-                onOpenExternal={() => {
-                  setMenuOpen(false);
-                  onOpenExternal(bookmark);
-                }}
-                onOpenReader={
-                  onOpenReader
-                    ? () => {
-                        setMenuOpen(false);
-                        onOpenReader(bookmark);
-                      }
-                    : undefined
-                }
-                onEdit={() => {
-                  setMenuOpen(false);
-                  onEdit(bookmark);
-                }}
-                onReanalyze={() => {
-                  setMenuOpen(false);
-                  onReanalyze(bookmark);
-                }}
-                onCopyUrl={() => {
-                  setMenuOpen(false);
-                  onCopyUrl(bookmark.url);
-                }}
-                onDelete={() => {
-                  setMenuOpen(false);
-                  onDelete(bookmark);
-                }}
+                onOpenExternal={onOpenExternal}
+                onOpenReader={onOpenReader}
+                onEdit={onEdit}
+                onReanalyze={onReanalyze}
+                onCopyUrl={onCopyUrl}
+                onDelete={onDelete}
               />
             </div>
           </div>
         </div>
       </div>
     </article>
-  );
-}
-
-function ActionMenu({
-  menuRef,
-  open,
-  onToggle,
-  bookmark,
-  safeHref,
-  isReanalyzing,
-  onOpenExternal,
-  onOpenReader,
-  onEdit,
-  onReanalyze,
-  onCopyUrl,
-  onDelete,
-}: {
-  menuRef: React.RefObject<HTMLDivElement | null>;
-  open: boolean;
-  onToggle: () => void;
-  bookmark: Bookmark;
-  safeHref: string;
-  isReanalyzing: boolean;
-  onOpenExternal: () => void;
-  onOpenReader?: () => void;
-  onEdit: () => void;
-  onReanalyze: () => void;
-  onCopyUrl: () => void;
-  onDelete: () => void;
-}) {
-  return (
-    <div className="relative" ref={menuRef}>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-label={`More actions for ${bookmark.title}`}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        className="btn-press p-1.5 rounded-lg text-[#6B7585] dark:text-[#768092] hover:text-[#11141A] dark:hover:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
-      >
-        <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
-      </button>
-
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 bottom-full mb-1.5 z-30 w-56 rounded-xl border border-[#E5E8EE] dark:border-white/10 bg-white dark:bg-[#171B24] p-1.5 shadow-xl"
-        >
-          {onOpenReader && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={onOpenReader}
-              className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-xs font-medium whitespace-nowrap rounded-lg text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
-            >
-              <BookOpen className="w-3.5 h-3.5 shrink-0 text-[#6B7585] dark:text-[#768092]" aria-hidden="true" />
-              Reader view &amp; highlights
-            </button>
-          )}
-          <a
-            href={safeHref}
-            role="menuitem"
-            target={safeHref === '#' ? undefined : '_blank'}
-            rel={safeHref === '#' ? undefined : 'noopener noreferrer'}
-            onClick={(e) => {
-              if (safeHref === '#') {
-                e.preventDefault();
-                return;
-              }
-              onOpenExternal();
-            }}
-            aria-disabled={safeHref === '#' ? true : undefined}
-            className={`w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-xs font-medium whitespace-nowrap rounded-lg text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5 ${
-              safeHref === '#' ? 'opacity-50 pointer-events-none' : ''
-            }`}
-          >
-            <ExternalLink className="w-3.5 h-3.5 shrink-0 text-[#6B7585] dark:text-[#768092]" aria-hidden="true" />
-            Open in new tab
-          </a>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={onEdit}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-xs font-medium whitespace-nowrap rounded-lg text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
-          >
-            <Pencil className="w-3.5 h-3.5 shrink-0 text-[#6B7585] dark:text-[#768092]" aria-hidden="true" />
-            Edit details &amp; notes
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={onReanalyze}
-            disabled={isReanalyzing}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-xs font-medium whitespace-nowrap rounded-lg text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 shrink-0 text-[#6B7585] dark:text-[#768092] ${isReanalyzing ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            />
-            {isReanalyzing ? 'Analyzing...' : 'Re-analyze with AI'}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={onCopyUrl}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-xs font-medium whitespace-nowrap rounded-lg text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
-          >
-            <Copy className="w-3.5 h-3.5 shrink-0 text-[#6B7585] dark:text-[#768092]" aria-hidden="true" />
-            Copy URL
-          </button>
-          <div className="my-1 border-t border-[#E5E8EE] dark:border-white/[0.08]" />
-          <button
-            type="button"
-            role="menuitem"
-            onClick={onDelete}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-xs font-medium whitespace-nowrap rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
-          >
-            <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            Delete bookmark
-          </button>
-        </div>
-      )}
-    </div>
   );
 }
 
