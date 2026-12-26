@@ -120,7 +120,7 @@ export function TopicMaintenancePanel({
                     ? `Checking ${linkHealthProgress.current} of ${linkHealthProgress.total}: ${linkHealthProgress.currentTitle}`
                     : healthSummary.checked > 0
                     ? `${healthSummary.ok} reachable · ${healthSummary.blocked} restricted · ${healthSummary.broken.length} broken`
-                    : `Verify whether your ${bookmarks.length} saved URLs still respond cleanly.`}
+                    : `Verify whether your ${bookmarksCount} saved URLs still respond cleanly.`}
                 </p>
               </div>
 
@@ -137,7 +137,7 @@ export function TopicMaintenancePanel({
                 <button
                   type="button"
                   onClick={onStartHealthCheck}
-                  disabled={bookmarks.length === 0}
+                  disabled={bookmarksCount === 0}
                   className="btn-press shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-[#E5E8EE] dark:border-white/10 bg-white dark:bg-[#171B24] px-3.5 py-1.5 text-xs font-medium text-[#11141A] dark:text-[#F2F4F8] hover:bg-[#EEF1F6] dark:hover:bg-[#1E2330] disabled:opacity-50 whitespace-nowrap"
                 >
                   <Activity className="w-3.5 h-3.5" aria-hidden="true" />
