@@ -12,6 +12,7 @@ import { EmptyLibraryState } from './EmptyLibraryState';
 import { LibraryAnswerCard } from './LibraryAnswerCard';
 import { SaveLinkBar } from './SaveLinkBar';
 import { SearchBar } from './SearchBar';
+import { ALL_CONTENT_TYPES, CONTENT_TYPE_LABELS } from '../types/bookmark';
 import type {
   Bookmark,
   ContentTypeCategory,
