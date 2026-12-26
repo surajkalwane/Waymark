@@ -1,5 +1,6 @@
 import { BrokenLinkCheckerPanel, type TopicMaintenanceHealthSummary, type TopicMaintenanceLinkHealthProgress } from './BrokenLinkCheckerPanel';
 import { DuplicateTagMergerPanel } from './DuplicateTagMergerPanel';
+import type { Bookmark } from '../types/bookmark';
 import type { DuplicateTagCandidate } from '../utils/libraryInsights';
 
 interface TopicMaintenancePanelProps {
