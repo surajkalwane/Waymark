@@ -341,7 +341,7 @@ export function SaveLinkBar({
             invalidCount={parsedBatch.invalidTokens.length}
           />
         )}
-        {captureMode === 'single' && (
+        {captureMode !== 'batch' && (
           <div className="flex flex-col sm:flex-row gap-2.5">
             <div className="relative flex-1">
               <Link2
