@@ -27,6 +27,7 @@ import { useLibraryIntelligence } from './hooks/useLibraryIntelligence';
 import { useBookmarkCollectionActions, type ConfirmationState } from './hooks/useBookmarkCollectionActions';
 import { useLibraryOverview } from './hooks/useLibraryOverview';
 import { useBookmarkItemActions } from './hooks/useBookmarkItemActions';
+import { useWorkspaceNavigation } from './hooks/useWorkspaceNavigation';
 import { TopicsView } from './components/TopicsView';
 import { WorkspaceAuthScreen } from './components/WorkspaceAuthScreen';
 import { WorkspaceChrome } from './components/WorkspaceChrome';
@@ -86,10 +87,6 @@ export default function App() {
   );
   const [serverHealth, setServerHealth] = useState<ServerHealthResponse | null>(null);
 
-  const [activeNav, setActiveNav] = useState<NavSection>('dashboard');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
-
   // Filters & sorting
   const [viewMode, setViewMode] = useState<ViewMode>(preferences.defaultViewMode);
   const [sortBy, setSortBy] = useState<SortOption>(preferences.defaultSort);
@@ -120,10 +117,24 @@ export default function App() {
   const isOnline = useOnlineStatus();
 
   const mainScrollRef = useRef<HTMLDivElement>(null);
-  const scrollPositionsRef = useRef<Record<string, number>>({});
   const handledSaveParamRef = useRef(false);
   const bookmarksRef = useRef<Bookmark[]>(bookmarks);
   const activeUserIdRef = useRef<string | null>(user?.id ?? null);
+
+  const {
+    activeNav,
+    setActiveNav,
+    mobileMenuOpen,
+    setMobileMenuOpen,
+    commandPaletteOpen,
+    setCommandPaletteOpen,
+    navigateTo,
+  } = useWorkspaceNavigation({
+    mainScrollRef,
+    setSelectedIds,
+    setVisibleLimit,
+    pageSize: PAGE_SIZE,
+  });
 
   useWorkspacePersistence({
     activeUserIdRef,
@@ -178,24 +189,6 @@ export default function App() {
     setCommandPaletteOpen,
     setMobileMenuOpen,
   });
-
-  const navigateTo = useCallback(
-    (section: NavSection) => {
-      if (mainScrollRef.current) {
-        scrollPositionsRef.current[activeNav] = mainScrollRef.current.scrollTop;
-      }
-      setActiveNav(section);
-      setMobileMenuOpen(false);
-      setSelectedIds([]);
-      setVisibleLimit(PAGE_SIZE);
-      requestAnimationFrame(() => {
-        if (mainScrollRef.current) {
-          mainScrollRef.current.scrollTop = scrollPositionsRef.current[section] ?? 0;
-        }
-      });
-    },
-    [activeNav]
-  );
 
   const { handleToggleThemeWithWipe } = useThemeTransition({
     theme: preferences.theme,
