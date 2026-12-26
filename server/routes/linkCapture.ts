@@ -5,13 +5,16 @@ import {
 } from '../gemini';
 import { extractWebpageMetadata, detectContentTypeHint, type ContentTypeCategory } from '../extractor';
 import { safeFetchWebpage, validatePublicUrl } from '../ssrf';
+import { asyncHandler } from './asyncHandler';
 import type { CheckRateLimit } from './types';
+
+const MAX_EMBEDDING_TEXT_LENGTH = 6000;
 
 export function registerLinkCaptureRoutes(
   router: Router,
   checkRateLimit: CheckRateLimit
 ): void {
-  router.post('/links/preview', async (req: Request, res: Response) => {
+  router.post('/links/preview', asyncHandler(async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res, 40)) return;
     const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
     if (!rawUrl) {
@@ -88,9 +91,9 @@ export function registerLinkCaptureRoutes(
         },
       });
     }
-  });
+  }));
 
-  router.post('/links/analyze', async (req: Request, res: Response) => {
+  router.post('/links/analyze', asyncHandler(async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res, 30)) return;
     const body = req.body ?? {};
     const url = typeof body.url === 'string' ? body.url.trim().slice(0, 2000) : '';
@@ -118,18 +121,22 @@ export function registerLinkCaptureRoutes(
     });
 
     res.json(analysis);
-  });
+  }));
 
-  router.post('/links/embed', async (req: Request, res: Response) => {
+  router.post('/links/embed', asyncHandler(async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res, 45)) return;
-    const text = typeof req.body?.text === 'string' ? req.body.text : '';
-    if (!text.trim()) {
+    const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    if (!text) {
       res.status(400).json({ error: 'Text is required to generate an embedding.' });
+      return;
+    }
+    if (text.length > MAX_EMBEDDING_TEXT_LENGTH) {
+      res.status(400).json({
+        error: `Embedding text must be ${MAX_EMBEDDING_TEXT_LENGTH.toLocaleString('en-US')} characters or fewer.`,
+      });
       return;
     }
     const result = await generateTextEmbedding(text);
     res.json(result);
-  });
-
-
+  }));
 }
