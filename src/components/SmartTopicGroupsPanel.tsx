@@ -29,7 +29,6 @@ export function SmartTopicGroupsPanel({
   onSynthesizeGroup,
 }: SmartTopicGroupsPanelProps) {
   return (
-    {/* AI Smart Topic Groups */}
     <section className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
