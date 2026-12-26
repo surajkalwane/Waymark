@@ -20,6 +20,7 @@ import { SynthesisBriefModal } from './components/SynthesisBriefModal';
 import { ToastHost, type ToastItem } from './components/ToastHost';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useBookmarkCapture } from './hooks/useBookmarkCapture';
+import { useReaderArticleText } from './hooks/useReaderArticleText';
 import { useLibraryMaintenance } from './hooks/useLibraryMaintenance';
 import { useLibrarySearch } from './hooks/useLibrarySearch';
 import { useLibraryIntelligence } from './hooks/useLibraryIntelligence';
@@ -44,7 +45,6 @@ import {
 } from './types/bookmark';
 import {
   fetchServerHealth,
-  previewLink,
   type ServerHealthResponse,
 } from './utils/api';
 import { parseImportedBookmarks } from './utils/importExport';
@@ -134,7 +134,6 @@ export default function App() {
   // Reader drawer, edit modal & async item actions
   const [editingBookmarkId, setEditingBookmarkId] = useState<string | null>(null);
   const [readerBookmarkId, setReaderBookmarkId] = useState<string | null>(null);
-  const [fetchingReaderTextId, setFetchingReaderTextId] = useState<string | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmationState | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const isOnline = useOnlineStatus();
@@ -202,6 +201,13 @@ export default function App() {
     },
     []
   );
+
+  const { fetchingReaderTextId, handleFetchArticleText } = useReaderArticleText({
+    activeUserIdRef,
+    addToast,
+    isOnline,
+    setBookmarks,
+  });
 
   const {
     clusterError,
@@ -560,59 +566,7 @@ export default function App() {
 
   const handleFetchArticleText = useCallback(
     async (bookmark: Bookmark) => {
-      if (!isOnline) {
-        addToast('info', 'Offline mode', 'Fetching article text requires an internet connection.');
-        return;
-      }
-      const workspaceId = activeUserIdRef.current;
-      setFetchingReaderTextId(bookmark.id);
-      try {
-        const previewRes = await previewLink(bookmark.url);
-        if (activeUserIdRef.current !== workspaceId) return;
-        const meta = previewRes.metadata;
-        setBookmarks((prev) =>
-          prev.map((b) =>
-            b.id === bookmark.id
-              ? {
-                  ...b,
-                  description: meta.description || b.description,
-                  thumbnail: meta.thumbnail || b.thumbnail,
-                  favicon: meta.favicon || b.favicon,
-                  author: meta.author || b.author,
-                  publishedAt: meta.publishedAt || b.publishedAt,
-                  mainTextExcerpt: meta.mainText
-                    ? meta.mainText.slice(0, 12000)
-                    : b.mainTextExcerpt,
-                  extractionStatus: previewRes.ok
-                    ? previewRes.partial
-                      ? 'partial'
-                      : 'ok'
-                    : 'failed',
-                  extractionMessage: previewRes.error || previewRes.warning || null,
-                  updatedAt: new Date().toISOString(),
-                }
-              : b
-          )
-        );
-        if (meta.mainText) {
-          addToast('success', 'Article text updated', `Fetched readable excerpt for "${bookmark.title}".`);
-        } else {
-          addToast(
-            'info',
-            'Limited readable text',
-            previewRes.error || previewRes.warning || 'This webpage does not expose readable article text.'
-          );
-        }
-      } catch (err) {
-        addToast('error', 'Could not fetch text', err instanceof Error ? err.message : 'Network error.');
-      } finally {
-        setFetchingReaderTextId((curr) => (curr === bookmark.id ? null : curr));
-      }
-    },
-    [isOnline, addToast]
-  );
-
-  const handleUpdateHighlights = useCallback((id: string, highlights: BookmarkHighlight[]) => {
+      i) => {
     setBookmarks((prev) =>
       updateBookmarkHighlights(prev, id, highlights, new Date().toISOString())
     );
