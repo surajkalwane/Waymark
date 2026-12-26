@@ -9,6 +9,10 @@ import {
   mergeBookmarkTags,
   removeBookmarkTag,
   renameBookmarkTag,
+  markBookmarkViewed,
+  toggleBookmarkFavorite,
+  toggleBookmarkRead,
+  updateBookmarkHighlights,
 } from './bookmarkMutations';
 
 function makeBookmark(id: string, tags: string[] = []): Bookmark {
@@ -62,4 +66,40 @@ test('mergeBookmarkTags returns affected count and removes duplicate target tags
   assert.equal(result.affected, 1);
   assert.deepEqual(result.bookmarks[0].tags, ['Projects']);
   assert.deepEqual(result.bookmarks[1].tags, ['Study']);
+});
+
+test('toggleBookmarkFavorite and toggleBookmarkRead update only the matching record', () => {
+  const input = [makeBookmark('a'), makeBookmark('b')];
+  const favoriteResult = toggleBookmarkFavorite(input, 'a', 'favorite-time');
+  const readResult = toggleBookmarkRead(input, 'b', 'read-time');
+
+  assert.equal(favoriteResult[0].isFavorite, true);
+  assert.equal(favoriteResult[0].updatedAt, 'favorite-time');
+  assert.equal(favoriteResult[1], input[1]);
+  assert.equal(readResult[0], input[0]);
+  assert.equal(readResult[1].isRead, true);
+  assert.equal(readResult[1].updatedAt, 'read-time');
+  assert.equal(input[0].isFavorite, false);
+  assert.equal(input[1].isRead, false);
+});
+
+test('markBookmarkViewed updates lastViewedAt without changing updatedAt', () => {
+  const input = [makeBookmark('a'), makeBookmark('b')];
+  const result = markBookmarkViewed(input, 'b', 'viewed-time');
+
+  assert.equal(result[0], input[0]);
+  assert.equal(result[1].lastViewedAt, 'viewed-time');
+  assert.equal(result[1].updatedAt, input[1].updatedAt);
+  assert.equal(input[1].lastViewedAt, null);
+});
+
+test('updateBookmarkHighlights replaces highlights and updates the record timestamp', () => {
+  const input = [makeBookmark('a'), makeBookmark('b')];
+  const highlights = [{ id: 'highlight-1', text: 'Important passage', createdAt: 'now' }];
+  const result = updateBookmarkHighlights(input, 'a', highlights, 'updated-time');
+
+  assert.deepEqual(result[0].highlights, highlights);
+  assert.equal(result[0].updatedAt, 'updated-time');
+  assert.equal(result[1], input[1]);
+  assert.equal(input[0].highlights, undefined);
 });

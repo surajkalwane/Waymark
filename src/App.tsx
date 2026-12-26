@@ -91,10 +91,14 @@ import {
   addTagToBookmarks,
   dedupeTagsCaseInsensitive,
   deleteBookmarksByIds,
+  markBookmarkViewed,
   markBookmarksRead,
   mergeBookmarkTags,
   removeBookmarkTag,
   renameBookmarkTag,
+  toggleBookmarkFavorite,
+  toggleBookmarkRead,
+  updateBookmarkHighlights,
 } from './utils/bookmarkMutations';
 import { selectResurfacedBookmarks } from './utils/libraryInsights';
 import {
@@ -1299,27 +1303,15 @@ export default function App() {
 
   // Bookmark CRUD helpers
   const toggleFavorite = useCallback((id: string) => {
-    setBookmarks((prev) =>
-      prev.map((b) =>
-        b.id === id ? { ...b, isFavorite: !b.isFavorite, updatedAt: new Date().toISOString() } : b
-      )
-    );
+    setBookmarks((prev) => toggleBookmarkFavorite(prev, id, new Date().toISOString()));
   }, []);
 
   const toggleRead = useCallback((id: string) => {
-    setBookmarks((prev) =>
-      prev.map((b) =>
-        b.id === id ? { ...b, isRead: !b.isRead, updatedAt: new Date().toISOString() } : b
-      )
-    );
+    setBookmarks((prev) => toggleBookmarkRead(prev, id, new Date().toISOString()));
   }, []);
 
   const markViewed = useCallback((bookmark: Bookmark) => {
-    setBookmarks((prev) =>
-      prev.map((b) =>
-        b.id === bookmark.id ? { ...b, lastViewedAt: new Date().toISOString() } : b
-      )
-    );
+    setBookmarks((prev) => markBookmarkViewed(prev, bookmark.id, new Date().toISOString()));
   }, []);
 
   const openReaderForBookmark = useCallback(
@@ -1386,9 +1378,7 @@ export default function App() {
 
   const handleUpdateHighlights = useCallback((id: string, highlights: BookmarkHighlight[]) => {
     setBookmarks((prev) =>
-      prev.map((b) =>
-        b.id === id ? { ...b, highlights, updatedAt: new Date().toISOString() } : b
-      )
+      updateBookmarkHighlights(prev, id, highlights, new Date().toISOString())
     );
   }, []);
 
