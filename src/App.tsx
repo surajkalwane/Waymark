@@ -220,6 +220,7 @@ export default function App() {
     openSynthesisBrief,
     resetIntelligence,
     cancelSynthesis,
+    clearClusterError,
     synthesisState,
   } = useLibraryIntelligence({ bookmarks, isOnline, addToast, setSmartGroups });
 
@@ -775,7 +776,7 @@ export default function App() {
   const handleClearSmartGroups = useCallback(() => {
     setSmartGroups([]);
     setActiveSmartGroupId(null);
-    setClusterError(null);
+    clearClusterError();
     addToast('info', 'Smart groups cleared');
   }, [addToast]);
 
