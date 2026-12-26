@@ -1,8 +1,6 @@
 import {
   BookOpen,
   Check,
-  Copy,
-  ExternalLink,
   FileText,
   Globe,
   Heart,
