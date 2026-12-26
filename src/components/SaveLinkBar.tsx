@@ -82,21 +82,13 @@ export function SaveLinkBar({
   });
 
   const {
-    preparedImage,
     isScanningImage,
-    imageScanError,
-    imageContext,
-    checkedNormalizedUrls,
-    setCheckedNormalizedUrls,
     isDraggingImage,
     setIsDraggingImage,
-    fileInputRef,
     annotatedImageLinks,
     selectedImageUrlsToSave,
     resetImageScanState,
-    scanImageFile,
     handleImagePaste,
-    handleImageDrop,
   } = imageScanner;
 
   const parsedBatch = useMemo(() => extractUrlsFromText(batchText, 20), [batchText]);
@@ -330,7 +322,8 @@ export function SaveLinkBar({
           disabledReason={disabledReason}
           batchProgress={batchProgress}
           newImageLinksCount={newImageLinksCount}
-        /> : captureMode === 'batch' ? (
+        />
+        {captureMode === 'batch' ? (
           <div className="space-y-2.5">
             <textarea
               id="batch-url-input"
