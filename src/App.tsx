@@ -23,6 +23,7 @@ import { useBookmarkCapture } from './hooks/useBookmarkCapture';
 import { useLibraryMaintenance } from './hooks/useLibraryMaintenance';
 import { useLibrarySearch } from './hooks/useLibrarySearch';
 import { useLibraryIntelligence } from './hooks/useLibraryIntelligence';
+import { useBookmarkCollectionActions, type ConfirmationState } from './hooks/useBookmarkCollectionActions';
 import {
   buildTopicSummaries,
   TopicsView,
@@ -50,13 +51,7 @@ import { parseImportedBookmarks } from './utils/importExport';
 import { buildImportedBookmarkRecords } from './utils/bookmarkImport';
 import { getDisplayedBookmarks } from './utils/bookmarkFilters';
 import {
-  addTagToBookmarks,
-  deleteBookmarksByIds,
   markBookmarkViewed,
-  markBookmarksRead,
-  mergeBookmarkTags,
-  removeBookmarkTag,
-  renameBookmarkTag,
   toggleBookmarkFavorite,
   toggleBookmarkRead,
   updateBookmarkHighlights,
@@ -140,12 +135,7 @@ export default function App() {
   const [editingBookmarkId, setEditingBookmarkId] = useState<string | null>(null);
   const [readerBookmarkId, setReaderBookmarkId] = useState<string | null>(null);
   const [fetchingReaderTextId, setFetchingReaderTextId] = useState<string | null>(null);
-  const [confirmState, setConfirmState] = useState<{
-    title: string;
-    description: string;
-    confirmLabel: string;
-    onConfirm: () => void;
-  } | null>(null);
+  const [confirmState, setConfirmState] = useState<ConfirmationState | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const isOnline = useOnlineStatus();
 
@@ -675,94 +665,26 @@ export default function App() {
     [copyText]
   );
 
-  // Bulk actions
-  const toggleSelect = useCallback((id: string) => {
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  }, []);
-
-  const bulkMarkRead = (read: boolean) => {
-    const next = markBookmarksRead(bookmarksRef.current, selectedIds, read, new Date().toISOString());
-    bookmarksRef.current = next;
-    setBookmarks(next);
-    addToast('success', `Marked ${selectedIds.length} as ${read ? 'read' : 'unread'}`);
-    setSelectedIds([]);
-  };
-
-  const bulkAddTag = () => {
-    const tag = bulkTagInput.trim();
-    if (!tag) return;
-    const next = addTagToBookmarks(bookmarksRef.current, selectedIds, tag, new Date().toISOString());
-    bookmarksRef.current = next;
-    setBookmarks(next);
-    addToast('success', `Added “${tag}” to ${selectedIds.length} bookmarks`);
-    setBulkTagInput('');
-    setSelectedIds([]);
-  };
-
-  const requestBulkDelete = () => {
-    const count = selectedIds.length;
-    setConfirmState({
-      title: `Delete ${count} selected ${count === 1 ? 'bookmark' : 'bookmarks'}?`,
-      description: 'These links and their notes will be permanently removed from this workspace.',
-      confirmLabel: `Delete ${count}`,
-      onConfirm: () => {
-        const next = deleteBookmarksByIds(bookmarksRef.current, selectedIds);
-        bookmarksRef.current = next;
-        setBookmarks(next);
-        setSelectedIds([]);
-        setConfirmState(null);
-        addToast('success', `Deleted ${count} ${count === 1 ? 'bookmark' : 'bookmarks'}`);
-      },
-    });
-  };
-
-  // Topic tag rename / remove across library
-  const handleRenameTag = useCallback(
-    (oldName: string, newName: string) => {
-      const oldLower = oldName.toLowerCase();
-      const next = renameBookmarkTag(bookmarksRef.current, oldName, newName, new Date().toISOString());
-      bookmarksRef.current = next;
-      setBookmarks(next);
-      if (filterTopic.toLowerCase() === oldLower) setFilterTopic(newName);
-      addToast('success', 'Topic renamed', `“${oldName}” is now “${newName}”.`);
-    },
-    [filterTopic, addToast]
-  );
-
-  const handleDeleteTag = useCallback(
-    (tagName: string) => {
-      const lower = tagName.toLowerCase();
-      const next = removeBookmarkTag(bookmarksRef.current, tagName, new Date().toISOString());
-      bookmarksRef.current = next;
-      setBookmarks(next);
-      if (filterTopic.toLowerCase() === lower) setFilterTopic('all');
-      addToast('success', `Removed topic “${tagName}”`);
-    },
-    [filterTopic, addToast]
-  );
-
-  const handleMergeTag = useCallback(
-    (sourceTag: string, targetTag: string) => {
-      const srcLower = sourceTag.toLowerCase();
-      const { bookmarks: next, affected } = mergeBookmarkTags(
-        bookmarksRef.current,
-        sourceTag,
-        targetTag,
-        new Date().toISOString()
-      );
-
-      bookmarksRef.current = next;
-      setBookmarks(next);
-
-      if (filterTopic.toLowerCase() === srcLower) setFilterTopic(targetTag);
-      addToast(
-        'success',
-        'Tags merged',
-        `Merged “${sourceTag}” into “${targetTag}” across ${affected} ${affected === 1 ? 'link' : 'links'}.`
-      );
-    },
-    [filterTopic, addToast]
-  );
+  const {
+    toggleSelect,
+    bulkMarkRead,
+    bulkAddTag,
+    requestBulkDelete,
+    handleRenameTag,
+    handleDeleteTag,
+    handleMergeTag,
+  } = useBookmarkCollectionActions({
+    bookmarksRef,
+    setBookmarks,
+    selectedIds,
+    setSelectedIds,
+    bulkTagInput,
+    setBulkTagInput,
+    filterTopic,
+    setFilterTopic,
+    setConfirmState,
+    addToast,
+  });
 
   const handleSelectSmartGroup = useCallback(
     (group: SmartTopicGroup) => {
