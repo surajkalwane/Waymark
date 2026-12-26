@@ -1,4 +1,5 @@
 import { LogOut } from 'lucide-react';
+import type { FormEvent } from 'react';
 import type { WorkspaceUser } from '../types/bookmark';
 
 interface WorkspaceProfileSectionProps {
@@ -16,7 +17,7 @@ export function WorkspaceProfileSection({
   onUpdateUserName,
   onSignOut,
 }: WorkspaceProfileSectionProps) {
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (displayName.trim()) onUpdateUserName(displayName.trim());
   };
