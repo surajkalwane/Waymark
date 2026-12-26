@@ -6,13 +6,14 @@ import {
   synthesizeComparisonBrief,
 } from '../gemini';
 import { safeCheckLinkHealth, validatePublicUrl } from '../ssrf';
+import { asyncHandler } from './asyncHandler';
 import type { CheckRateLimit } from './types';
 
 export function registerLibraryAiRoutes(
   router: Router,
   checkRateLimit: CheckRateLimit
 ): void {
-  router.post('/search/understand', async (req: Request, res: Response) => {
+  router.post('/search/understand', asyncHandler(async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res, 60)) return;
     const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
     if (!query) {
@@ -33,9 +34,9 @@ export function registerLibraryAiRoutes(
       return;
     }
     res.json({ ok: true, intent: result });
-  });
+  }));
 
-  router.post('/search/answer', async (req: Request, res: Response) => {
+  router.post('/search/answer', asyncHandler(async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res, 35)) return;
     const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
     const rawSources: unknown[] = Array.isArray(req.body?.sources) ? req.body.sources : [];
@@ -65,9 +66,9 @@ export function registerLibraryAiRoutes(
 
     const result = await answerLibraryQuestion({ query, sources });
     res.json(result);
-  });
+  }));
 
-  router.post('/topics/cluster', async (req: Request, res: Response) => {
+  router.post('/topics/cluster', asyncHandler(async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res, 15)) return;
     const rawItems: unknown[] = Array.isArray(req.body?.bookmarks) ? req.body.bookmarks : [];
     const bookmarks = rawItems
@@ -87,9 +88,9 @@ export function registerLibraryAiRoutes(
 
     const result = await generateSmartTopicGroups(bookmarks);
     res.json(result);
-  });
+  }));
 
-  router.post('/links/check-health', async (req: Request, res: Response) => {
+  router.post('/links/check-health', asyncHandler(async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res, 60)) return;
     const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
     if (!rawUrl) {
@@ -107,9 +108,9 @@ export function registerLibraryAiRoutes(
     }
     const result = await safeCheckLinkHealth(rawUrl);
     res.json(result);
-  });
+  }));
 
-  router.post('/links/synthesize', async (req: Request, res: Response) => {
+  router.post('/links/synthesize', asyncHandler(async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res, 15)) return;
     const rawItems: unknown[] = Array.isArray(req.body?.bookmarks) ? req.body.bookmarks : [];
     const focusPrompt =
@@ -139,7 +140,5 @@ export function registerLibraryAiRoutes(
 
     const result = await synthesizeComparisonBrief({ bookmarks, focusPrompt });
     res.json(result);
-  });
-
-
+  }));
 }
