@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { WorthRevisitingPanel, type ResurfacedPick } from './WorthRevisitingPanel';
 import { BookmarkCard } from './BookmarkCard';
 import { EmptyLibraryState } from './EmptyLibraryState';
