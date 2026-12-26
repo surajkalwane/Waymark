@@ -183,20 +183,6 @@ export default function App() {
     bookmarksRef.current = bookmarks;
   }, [bookmarks]);
 
-  // Clear bulk selection when filters or search intent change so hidden cards are never bulk-modified
-  useEffect(() => {
-    setSelectedIds([]);
-  }, [
-    activeNav,
-    filterTopic,
-    filterType,
-    filterDomain,
-    filterReadStatus,
-    filterDateRange,
-    activeSmartGroupId,
-    activeIntent,
-  ]);
-
   // Hydrate health status initially and when reconnecting
   useEffect(() => {
     if (!isOnline) return;
@@ -488,6 +474,20 @@ export default function App() {
     setSortBy,
     setVisibleLimit,
   });
+
+  // Clear bulk selection when filters or search intent change so hidden cards are never bulk-modified
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [
+    activeNav,
+    filterTopic,
+    filterType,
+    filterDomain,
+    filterReadStatus,
+    filterDateRange,
+    activeSmartGroupId,
+    activeIntent,
+  ]);
 
   // Filtered + sorted library items (library toolbar filters only apply on library views, never leaking onto Dashboard)
   const displayedResults = useMemo(
