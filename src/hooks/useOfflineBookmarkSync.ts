@@ -23,6 +23,7 @@ import {
 import {
   getPendingOfflineSyncBookmarks,
   isNetworkOfflineError,
+  shouldRetryOfflineSync,
 } from '../utils/offlineSync';
 
 type AddToast = (tone: ToastItem['tone'], title: string, description?: string) => void;
@@ -128,14 +129,14 @@ export function useOfflineBookmarkSync({
                 : previewRes.error ||
                   previewRes.warning ||
                   'Webpage content could not be extracted, so no summary was generated.',
-              pendingOfflineSync: false,
+              pendingOfflineSync: shouldRetryOfflineSync(previewRes.ok),
               updatedAt: now,
             };
           };
 
           bookmarksRef.current = bookmarksRef.current.map(updateBookmarkRecord);
           setBookmarks((prev) => prev.map(updateBookmarkRecord));
-          syncedCount += 1;
+          if (previewRes.ok) syncedCount += 1;
 
           if (shouldEnrich) {
             void enrichBookmarkInBackground(bm.id, workspaceId, meta, {

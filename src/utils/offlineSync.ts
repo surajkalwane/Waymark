@@ -149,6 +149,11 @@ export function buildOfflineBookmarkDraft(params: {
   };
 }
 
+/** Keep failed webpage captures queued so users can retry them later. */
+export function shouldRetryOfflineSync(previewOk: boolean): boolean {
+  return !previewOk;
+}
+
 export function getPendingOfflineSyncBookmarks(bookmarks: Bookmark[]): Bookmark[] {
   return bookmarks.filter((b) => Boolean(b.pendingOfflineSync));
 }

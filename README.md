@@ -65,16 +65,6 @@ Waymark is preconfigured for zero-friction Vercel deployment with serverless API
 4. **Deploy**: Click **Deploy**. Vercel serves the static frontend from `dist` and mounts the API routes at `/api/*` via `api/index.ts`.
 
 
-## Unit Tests
-
-Run the complete test suite using the repository's configured Node test runner:
-
-```bash
-npm test
-```
-
-This runs every `server/*.test.ts` and `src/utils/*.test.ts` file, including newly added tests.
-
 ## Limitations & Notes
 
 - **Cloud Persistence**: Because cloud database provisioning (Firebase) was declined during setup, bookmarks are stored privately in the browser (`localStorage`) scoped per workspace profile rather than synced across devices. Use JSON/CSV export in **Settings** to back up or move libraries between devices.
