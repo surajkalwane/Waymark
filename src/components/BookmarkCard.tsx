@@ -21,6 +21,7 @@ import {
 } from '../types/bookmark';
 import { BookmarkCardActionMenu } from './BookmarkCardActionMenu';
 import { BookmarkCardDetails } from './BookmarkCardDetails';
+import { BookmarkCardThumbnail } from './BookmarkCardThumbnail';
 import { formatRelativeDate, isSafeHttpHref } from '../utils/urlUtils';
 
 interface BookmarkCardProps {
@@ -51,16 +52,6 @@ const TYPE_ICONS: Record<ContentTypeCategory, typeof Globe> = {
   website: Globe,
 };
 
-function ThumbnailFallback({ bookmark }: { bookmark: Bookmark }) {
-  const Icon = TYPE_ICONS[bookmark.contentType] || Globe;
-  return (
-    <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-[#EEF1F6] dark:bg-[#171B24] text-[#6B7585] dark:text-[#768092] px-4 text-center">
-      <Icon className="w-5 h-5 opacity-70" aria-hidden="true" />
-      <span className="text-xs font-mono truncate max-w-full">{bookmark.domain}</span>
-    </div>
-  );
-}
-
 export function BookmarkCard({
   bookmark,
   viewMode,
@@ -79,13 +70,8 @@ export function BookmarkCard({
   onCopyUrl,
   isReanalyzing = false,
 }: BookmarkCardProps) {
-  const [imgFailed, setImgFailed] = useState(false);
   const [faviconFailed, setFaviconFailed] = useState(false);
   const [heartPulseKey, setHeartPulseKey] = useState(0);
-
-  useEffect(() => {
-    setImgFailed(false);
-  }, [bookmark.thumbnail]);
 
   useEffect(() => {
     setFaviconFailed(false);
@@ -132,17 +118,11 @@ export function BookmarkCard({
           </button>
 
           <div className="w-16 h-11 rounded-lg overflow-hidden shrink-0 border border-[#E5E8EE] dark:border-white/[0.08] hidden sm:block">
-            {bookmark.thumbnail && !imgFailed ? (
-              <img
-                src={bookmark.thumbnail}
-                alt={bookmark.title}
-                referrerPolicy="no-referrer"
-                onError={() => setImgFailed(true)}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <ThumbnailFallback bookmark={bookmark} />
-            )}
+            <BookmarkCardThumbnail
+              bookmark={bookmark}
+              fallbackIcon={TypeIcon}
+              imageClassName="w-full h-full object-cover"
+            />
           </div>
 
           <div className="min-w-0 flex-1">
@@ -288,17 +268,11 @@ export function BookmarkCard({
     >
       {/* Preview image */}
       <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[#E5E8EE] dark:border-white/[0.06] bg-[#EEF1F6] dark:bg-[#171B24]">
-        {bookmark.thumbnail && !imgFailed ? (
-          <img
-            src={bookmark.thumbnail}
-            alt={bookmark.title}
-            referrerPolicy="no-referrer"
-            onError={() => setImgFailed(true)}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-          />
-        ) : (
-          <ThumbnailFallback bookmark={bookmark} />
-        )}
+        <BookmarkCardThumbnail
+          bookmark={bookmark}
+          fallbackIcon={TypeIcon}
+          imageClassName="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+        />
 
         {/* Selection checkbox overlay */}
         <button
