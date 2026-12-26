@@ -17,8 +17,6 @@ export function createApp(): Express {
   });
 
   const apiRouter = express.Router();
-  registerApiInfoRoutes(apiRouter);
-  registerImageExtractionRoutes(apiRouter, checkRateLimit);
 
 
   // Lightweight in-memory per-IP rate limiter for outbound fetching & AI endpoints
@@ -44,6 +42,8 @@ export function createApp(): Express {
     return true;
   };
 
+  registerApiInfoRoutes(apiRouter);
+  registerImageExtractionRoutes(apiRouter, checkRateLimit);
   apiRouter.use(express.json({ limit: '512kb' }));
   registerLinkCaptureRoutes(apiRouter, checkRateLimit);
   registerLibraryAiRoutes(apiRouter, checkRateLimit);
