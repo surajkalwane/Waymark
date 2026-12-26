@@ -1,4 +1,7 @@
 import {
+  Search,
+} from 'lucide-react';
+import {
   useCallback,
   useEffect,
   useMemo,
@@ -1953,7 +1956,12 @@ export default function App() {
               } else {
                 const fallback = document.getElementById('image-scan-input')?.parentElement;
                 fallback?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                 {/* DASHBOARD */}
+              }
+            });
+          });
+        }}
+      >
+            {/* DASHBOARD */}
             {activeNav === 'dashboard' && (
               <DashboardView
                 userName={user.name}
