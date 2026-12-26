@@ -238,7 +238,6 @@ export function SaveLinkBar({
 
   const hasExtras = Boolean(quickNote.trim()) || selectedTags.length > 0;
   const newImageLinksCount = annotatedImageLinks.filter((l) => !l.alreadySaved).length;
-  const newImageLinksCount = annotatedImageLinks.filter((l) => !l.alreadySaved).length;
 
   const labelTargetId =
     captureMode === 'batch'
