@@ -1,6 +1,7 @@
 import express, { type Router, type Request, type Response } from 'express';
 import { extractLinksFromImageWithGemini } from '../gemini';
 import { parseImageUploadPayload } from '../imageLinks';
+import { asyncHandler } from './asyncHandler';
 import type { CheckRateLimit } from './types';
 
 export function registerImageExtractionRoutes(
@@ -11,7 +12,7 @@ export function registerImageExtractionRoutes(
   router.post(
     '/links/extract-from-image',
     express.json({ limit: '6mb' }),
-    async (req: Request, res: Response) => {
+    asyncHandler(async (req: Request, res: Response) => {
       if (!checkRateLimit(req, res, 20)) return;
       const parsed = parseImageUploadPayload({
         mimeType: req.body?.mimeType,
@@ -32,8 +33,6 @@ export function registerImageExtractionRoutes(
         base64Data: parsed.base64Data,
       });
       res.json(result);
-    }
+    })
   );
-
-
 }
