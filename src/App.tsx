@@ -85,6 +85,15 @@ import {
   type ServerHealthResponse,
 } from './utils/api';
 import { parseImportedBookmarks } from './utils/importExport';
+import {
+  addTagToBookmarks,
+  dedupeTagsCaseInsensitive,
+  deleteBookmarksByIds,
+  markBookmarksRead,
+  mergeBookmarkTags,
+  removeBookmarkTag,
+  renameBookmarkTag,
+} from './utils/bookmarkMutations';
 import { selectResurfacedBookmarks } from './utils/libraryInsights';
 import {
   buildOfflineBookmarkDraft,
@@ -125,21 +134,6 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: typeof BookmarkIco
 ];
 
 const PAGE_SIZE = 12;
-
-function dedupeTagsCaseInsensitive(tags: string[], max = 12): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const raw of tags) {
-    const cleaned = raw.trim();
-    if (!cleaned) continue;
-    const key = cleaned.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(cleaned);
-    if (out.length >= max) break;
-  }
-  return out;
-}
 
 export default function App() {
   const [user, setUser] = useState<WorkspaceUser | null>(() => loadActiveUser());
@@ -1523,11 +1517,7 @@ export default function App() {
   }, []);
 
   const bulkMarkRead = (read: boolean) => {
-    const idSet = new Set(selectedIds);
-    const now = new Date().toISOString();
-    const next = bookmarksRef.current.map((b) =>
-      idSet.has(b.id) ? { ...b, isRead: read, updatedAt: now } : b
-    );
+    const next = markBookmarksRead(bookmarksRef.current, selectedIds, read, new Date().toISOString());
     bookmarksRef.current = next;
     setBookmarks(next);
     addToast('success', `Marked ${selectedIds.length} as ${read ? 'read' : 'unread'}`);
@@ -1537,13 +1527,7 @@ export default function App() {
   const bulkAddTag = () => {
     const tag = bulkTagInput.trim();
     if (!tag) return;
-    const idSet = new Set(selectedIds);
-    const now = new Date().toISOString();
-    const next = bookmarksRef.current.map((b) => {
-      if (!idSet.has(b.id)) return b;
-      const exists = b.tags.some((t) => t.toLowerCase() === tag.toLowerCase());
-      return exists ? b : { ...b, tags: [...b.tags, tag].slice(0, 12), updatedAt: now };
-    });
+    const next = addTagToBookmarks(bookmarksRef.current, selectedIds, tag, new Date().toISOString());
     bookmarksRef.current = next;
     setBookmarks(next);
     addToast('success', `Added “${tag}” to ${selectedIds.length} bookmarks`);
@@ -1558,8 +1542,7 @@ export default function App() {
       description: 'These links and their notes will be permanently removed from this workspace.',
       confirmLabel: `Delete ${count}`,
       onConfirm: () => {
-        const idSet = new Set(selectedIds);
-        const next = bookmarksRef.current.filter((b) => !idSet.has(b.id));
+        const next = deleteBookmarksByIds(bookmarksRef.current, selectedIds);
         bookmarksRef.current = next;
         setBookmarks(next);
         setSelectedIds([]);
@@ -1573,13 +1556,7 @@ export default function App() {
   const handleRenameTag = useCallback(
     (oldName: string, newName: string) => {
       const oldLower = oldName.toLowerCase();
-      const now = new Date().toISOString();
-      const next = bookmarksRef.current.map((b) => {
-        if (!b.tags.some((t) => t.toLowerCase() === oldLower)) return b;
-        const mapped = b.tags.map((t) => (t.toLowerCase() === oldLower ? newName : t));
-        const deduped = dedupeTagsCaseInsensitive(mapped, 12);
-        return { ...b, tags: deduped, updatedAt: now };
-      });
+      const next = renameBookmarkTag(bookmarksRef.current, oldName, newName, new Date().toISOString());
       bookmarksRef.current = next;
       setBookmarks(next);
       if (filterTopic.toLowerCase() === oldLower) setFilterTopic(newName);
@@ -1591,15 +1568,7 @@ export default function App() {
   const handleDeleteTag = useCallback(
     (tagName: string) => {
       const lower = tagName.toLowerCase();
-      const now = new Date().toISOString();
-      const next = bookmarksRef.current.map((b) => {
-        if (!b.tags.some((t) => t.toLowerCase() === lower)) return b;
-        return {
-          ...b,
-          tags: b.tags.filter((t) => t.toLowerCase() !== lower),
-          updatedAt: now,
-        };
-      });
+      const next = removeBookmarkTag(bookmarksRef.current, tagName, new Date().toISOString());
       bookmarksRef.current = next;
       setBookmarks(next);
       if (filterTopic.toLowerCase() === lower) setFilterTopic('all');
@@ -1611,19 +1580,12 @@ export default function App() {
   const handleMergeTag = useCallback(
     (sourceTag: string, targetTag: string) => {
       const srcLower = sourceTag.toLowerCase();
-      const now = new Date().toISOString();
-      let affected = 0;
-
-      const next = bookmarksRef.current.map((b) => {
-        if (!b.tags.some((t) => t.toLowerCase() === srcLower)) return b;
-        affected += 1;
-        const mapped = b.tags.map((t) => (t.toLowerCase() === srcLower ? targetTag : t));
-        return {
-          ...b,
-          tags: dedupeTagsCaseInsensitive(mapped, 12),
-          updatedAt: now,
-        };
-      });
+      const { bookmarks: next, affected } = mergeBookmarkTags(
+        bookmarksRef.current,
+        sourceTag,
+        targetTag,
+        new Date().toISOString()
+      );
 
       bookmarksRef.current = next;
       setBookmarks(next);
