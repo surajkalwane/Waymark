@@ -10,7 +10,7 @@ export const HIGHLIGHT_STYLES: Record<NonNullable<BookmarkHighlight['color']>, s
     'bg-emerald-300/40 dark:bg-emerald-400/25 text-[#11141A] dark:text-[#F8FAFC] rounded px-0.5',
 };
 
-const COLOR_SWATCH: Record<NonNullable<BookmarkHighlight['color']>, string> = {
+export const COLOR_SWATCH: Record<NonNullable<BookmarkHighlight['color']>, string> = {
   amber: 'bg-amber-400',
   blue: 'bg-sky-400',
   emerald: 'bg-emerald-400',
