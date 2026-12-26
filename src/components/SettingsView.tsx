@@ -1,13 +1,11 @@
 import {
   BookmarkPlus,
   Copy,
-  Download,
   LogOut,
   Moon,
   RefreshCw,
   Sun,
   Trash2,
-  Upload,
   Wifi,
   WifiOff,
 } from 'lucide-react';
@@ -15,14 +13,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Bookmark, UserPreferences, WorkspaceUser } from '../types/bookmark';
 import type { ServerHealthResponse } from '../utils/api';
 import { buildBookmarkletHref } from '../utils/captureUtils';
-import {
-  exportBookmarksToCsv,
-  exportBookmarksToJson,
-  triggerFileDownload,
-} from '../utils/importExport';
 import { PWAInstallButton } from './PWAInstallButton';
-
-const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+import { LibraryBackupSection } from './LibraryBackupSection';
 
 interface SettingsViewProps {
   user: WorkspaceUser;
@@ -63,7 +55,6 @@ export function SettingsView({
   onRequestDeleteAll,
   onCopyText,
 }: SettingsViewProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const bookmarkletLinkRef = useRef<HTMLAnchorElement>(null);
   const [displayName, setDisplayName] = useState(user.name);
   const sampleCount = bookmarks.filter((b) => b.analysisSource === 'starter').length;
@@ -82,23 +73,6 @@ export function SettingsView({
   useEffect(() => {
     setDisplayName(user.name);
   }, [user.id, user.name]);
-
-  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      if (file.size > MAX_IMPORT_BYTES) {
-        onImportError?.('Selected file exceeds the 10 MB import limit.');
-        return;
-      }
-      const text = await file.text();
-      onImportFileContent(text, file.name);
-    } catch {
-      onImportError?.('Could not read the selected file.');
-    } finally {
-      e.target.value = '';
-    }
-  };
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -243,69 +217,11 @@ export function SettingsView({
         </div>
       </section>
 
-      {/* Export & Import */}
-      <section className="rounded-2xl border border-[#E5E8EE] dark:border-white/[0.08] bg-white dark:bg-[#12151C] p-5 space-y-4">
-        <div>
-          <h3 className="text-sm font-semibold text-[#11141A] dark:text-[#F2F4F8]">
-            Export &amp; import library
-          </h3>
-          <p className="mt-1 text-xs text-[#525C6B] dark:text-[#9DA5B4]">
-            Export all {bookmarks.length} saved bookmarks as JSON or CSV, or import from a Waymark JSON file or standard browser HTML bookmarks export. Duplicates are skipped automatically.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            disabled={bookmarks.length === 0}
-            title={bookmarks.length === 0 ? 'Save at least one bookmark before exporting.' : undefined}
-            onClick={() =>
-              triggerFileDownload(
-                exportBookmarksToJson(bookmarks),
-                `waymark-bookmarks-${new Date().toISOString().slice(0, 10)}.json`,
-                'application/json'
-              )
-            }
-            className="btn-press inline-flex items-center gap-2 rounded-xl border border-[#E5E8EE] dark:border-white/10 px-4 py-2 text-xs font-medium text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            Export JSON
-          </button>
-
-          <button
-            type="button"
-            disabled={bookmarks.length === 0}
-            title={bookmarks.length === 0 ? 'Save at least one bookmark before exporting.' : undefined}
-            onClick={() =>
-              triggerFileDownload(
-                exportBookmarksToCsv(bookmarks),
-                `waymark-bookmarks-${new Date().toISOString().slice(0, 10)}.csv`,
-                'text/csv;charset=utf-8'
-              )
-            }
-            className="btn-press inline-flex items-center gap-2 rounded-xl border border-[#E5E8EE] dark:border-white/10 px-4 py-2 text-xs font-medium text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            Export CSV
-          </button>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json,.html,.htm,application/json,text/html"
-            onChange={handleFileSelected}
-            className="hidden"
-          />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="btn-press inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium text-white bg-[#2553D6] hover:bg-[#1D44B8] dark:bg-[#4F7DF3] dark:hover:bg-[#3E6CE4]"
-          >
-            <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-            Import JSON or HTML
-          </button>
-        </div>
-      </section>
+      <LibraryBackupSection
+        bookmarks={bookmarks}
+        onImportFileContent={onImportFileContent}
+        onImportError={onImportError}
+      />
 
       {/* Browser Bookmarklet Quick Capture */}
       <section className="rounded-2xl border border-[#E5E8EE] dark:border-white/[0.08] bg-white dark:bg-[#12151C] p-5 space-y-4">
