@@ -16,8 +16,8 @@ import {
   type BookmarkHighlight,
 } from '../types/bookmark';
 import { estimateReadingMinutes } from '../utils/libraryInsights';
-import { isSafeHttpHref } from '../utils/urlUtils';
-import { HIGHLIGHT_STYLES, ReaderHighlightsPanel } from './ReaderHighlightsPanel';
+import { formatRelativeDate, isSafeHttpHref } from '../utils/urlUtils';
+import { COLOR_SWATCH, HIGHLIGHT_STYLES, ReaderHighlightsPanel } from './ReaderHighlightsPanel';
 
 interface ReaderDrawerProps {
   bookmark: Bookmark | null;
