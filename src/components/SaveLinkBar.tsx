@@ -1,10 +1,9 @@
-import {
-  AlertCircle,
-} from 'lucide-react';
-import { useMemo, useState, type FormEvent } from 'react';
+import { AlertCircle } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import type { Bookmark, SaveProgressStage } from '../types/bookmark';
 import { extractUrlsFromText } from '../utils/captureUtils';
 import { useImageLinkScanner } from '../hooks/useImageLinkScanner';
+import { useSaveLinkSubmission } from '../hooks/useSaveLinkSubmission';
 import { QuickSaveOptions } from './QuickSaveOptions';
 import { SaveLinkStatus } from './SaveLinkStatus';
 import { ImageLinkCapturePanel } from './ImageLinkCapturePanel';
@@ -129,90 +128,31 @@ export function SaveLinkBar({
     ? validation.error
     : undefined;
 
-  const clearSharedExtras = () => {
-    setQuickNote('');
-    setSelectedTags([]);
-    setQuickOptionsResetKey((key) => key + 1);
-    setOptionsOpen(false);
-  };
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-
-    if (captureMode === 'image') {
-      if (!selectedImageUrlsToSave.length) return;
-      const urls = selectedImageUrlsToSave.map((u) => u.url);
-      const opts: SaveLinkOptions = {
-        note: quickNote.trim() || undefined,
-        tags: selectedTags.length ? selectedTags : undefined,
-      };
-      const ok =
-        urls.length === 1
-          ? await onSaveUrl(urls[0], opts)
-          : onSaveBatchUrls
-          ? await onSaveBatchUrls(urls, opts)
-          : await onSaveUrl(urls[0], opts);
-      if (ok) {
-        resetImageScanState();
-        setCaptureMode('single');
-        clearSharedExtras();
-      }
-      return;
-    }
-
-    if (captureMode === 'batch') {
-      if (!batchNewUrls.length || !onSaveBatchUrls) return;
-      const ok = await onSaveBatchUrls(
-        batchNewUrls.map((u) => u.url),
-        {
-          note: quickNote.trim() || undefined,
-          tags: selectedTags.length ? selectedTags : undefined,
-        }
-      );
-      if (ok) {
-        setBatchText('');
-        setCaptureMode('single');
-        clearSharedExtras();
-      }
-      return;
-    }
-
-    setTouched(true);
-    if (!urlInput.trim()) return;
-    const check = validateAndPrepareUrl(urlInput);
-    if (!check.valid) return;
-
-    const saved = await onSaveUrl(check.url, {
-      note: quickNote.trim() || undefined,
-      tags: selectedTags.length ? selectedTags : undefined,
-    });
-
-    if (saved) {
-      setUrlInput('');
-      setTouched(false);
-      clearSharedExtras();
-    }
-  };
+  const { handleSubmit } = useSaveLinkSubmission({
+    captureMode,
+    urlInput,
+    batchNewUrls,
+    selectedImageUrlsToSave,
+    quickNote,
+    selectedTags,
+    onSaveUrl,
+    onSaveBatchUrls,
+    resetImageScanState,
+    setCaptureMode,
+    setBatchText,
+    setUrlInput,
+    setTouched,
+    setQuickNote,
+    setSelectedTags,
+    setQuickOptionsResetKey,
+    setOptionsOpen,
+  });
 
   const activeStepIndex =
     stage === 'fetching' ? 0 : stage === 'saving' || stage === 'done' ? 1 : -1;
 
   const hasExtras = Boolean(quickNote.trim()) || selectedTags.length > 0;
   const newImageLinksCount = annotatedImageLinks.filter((l) => !l.alreadySaved).length;
-
-  const labelTargetId =
-    captureMode === 'batch'
-      ? 'batch-url-input'
-      : captureMode === 'image'
-      ? 'image-scan-input'
-      : 'save-url-input';
-
-  const headingLabel =
-    captureMode === 'batch'
-      ? 'Batch save multiple links'
-      : captureMode === 'image'
-      ? 'Extract links from a photo or screenshot'
-      : 'Save a new link';
 
   return (
     <div
@@ -311,7 +251,6 @@ export function SaveLinkBar({
             validationError={showValidationError ? validation.error : undefined}
           />
         )}
-        {/* Optional quick note & tag picker */}
         {optionsOpen && (
           <QuickSaveOptions
             resetKey={quickOptionsResetKey}
@@ -323,7 +262,6 @@ export function SaveLinkBar({
           />
         )}
 
-        {/* Validation / Helper copy */}
         {showValidationError ? (
           <p
             id="save-url-error"
