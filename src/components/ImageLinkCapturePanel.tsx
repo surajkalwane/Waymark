@@ -3,8 +3,6 @@ import type { useImageLinkScanner } from '../hooks/useImageLinkScanner';
 
 type CaptureMode = 'single' | 'batch' | 'image';
 type ImageScannerState = ReturnType<typeof useImageLinkScanner>;
-import { ImageLinkResultsChecklist } from './ImageLinkResultsChecklist';
-
 interface ImageLinkCapturePanelProps {
   captureMode: CaptureMode;
   scanner: ImageScannerState;
