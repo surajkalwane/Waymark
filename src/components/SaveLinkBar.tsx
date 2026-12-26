@@ -1,11 +1,5 @@
 import {
   AlertCircle,
-  ChevronDown,
-  ChevronUp,
-  ImagePlus,
-  Layers,
-  Link2,
-  Loader2,
 } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import type { Bookmark, SaveProgressStage } from '../types/bookmark';
@@ -15,6 +9,8 @@ import { QuickSaveOptions } from './QuickSaveOptions';
 import { SaveLinkStatus } from './SaveLinkStatus';
 import { ImageLinkCapturePanel } from './ImageLinkCapturePanel';
 import { BatchLinkCapturePanel } from './BatchLinkCapturePanel';
+import { SaveLinkCaptureToolbar } from './SaveLinkCaptureToolbar';
+import { SingleLinkCapturePanel } from './SingleLinkCapturePanel';
 import { validateAndPrepareUrl } from '../utils/urlUtils';
 
 export interface SaveLinkOptions {
@@ -239,82 +235,30 @@ export function SaveLinkBar({
       onDrop={handleImageDrop}
     >
       <form onSubmit={handleSubmit} noValidate>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <label
-            htmlFor={labelTargetId}
-            className="block text-sm font-medium text-[#11141A] dark:text-[#F2F4F8]"
-          >
-            {headingLabel}
-          </label>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                if (captureMode === 'image') {
-                  setCaptureMode('single');
-                } else {
-                  setCaptureMode('image');
-                }
-              }}
-              aria-pressed={captureMode === 'image'}
-              className={`btn-press inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap ${
-                captureMode === 'image'
-                  ? 'text-[#2553D6] dark:text-[#84A5FA]'
-                  : 'text-[#525C6B] dark:text-[#9DA5B4] hover:text-[#11141A] dark:hover:text-[#F2F4F8]'
-              }`}
-            >
-              <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
-              {captureMode === 'image' ? 'Single URL' : 'From image'}
-            </button>
-
-            {onSaveBatchUrls && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (captureMode !== 'batch') {
-                    if (urlInput.trim()) {
-                      setBatchText(urlInput);
-                      setUrlInput('');
-                    }
-                    setCaptureMode('batch');
-                  } else {
-                    if (batchText.trim() && parsedBatch.validUrls.length <= 1) {
-                      setUrlInput(parsedBatch.validUrls[0]?.url || '');
-                    }
-                    setCaptureMode('single');
-                  }
-                }}
-                aria-pressed={captureMode === 'batch'}
-                className={`btn-press inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap ${
-                  captureMode === 'batch'
-                    ? 'text-[#2553D6] dark:text-[#84A5FA]'
-                    : 'text-[#525C6B] dark:text-[#9DA5B4] hover:text-[#11141A] dark:hover:text-[#F2F4F8]'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-                {captureMode === 'batch' ? 'Single URL' : 'Batch paste'}
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setOptionsOpen((open) => !open)}
-              aria-expanded={optionsOpen}
-              className="btn-press inline-flex items-center gap-1 text-xs font-medium text-[#525C6B] dark:text-[#9DA5B4] hover:text-[#11141A] dark:hover:text-[#F2F4F8] whitespace-nowrap"
-            >
-              <span>
-                {hasExtras
-                  ? `Note & tags (${selectedTags.length}${quickNote.trim() ? ' + note' : ''})`
-                  : 'Add note or tags'}
-              </span>
-              {optionsOpen ? (
-                <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        </div>
+        <SaveLinkCaptureToolbar
+          captureMode={captureMode}
+          onToggleImageMode={() => setCaptureMode((mode) => mode === 'image' ? 'single' : 'image')}
+          onToggleBatchMode={() => {
+            if (captureMode !== 'batch') {
+              if (urlInput.trim()) {
+                setBatchText(urlInput);
+                setUrlInput('');
+              }
+              setCaptureMode('batch');
+            } else {
+              if (batchText.trim() && parsedBatch.validUrls.length <= 1) {
+                setUrlInput(parsedBatch.validUrls[0]?.url || '');
+              }
+              setCaptureMode('single');
+            }
+          }}
+          onToggleOptions={() => setOptionsOpen((open) => !open)}
+          canBatch={Boolean(onSaveBatchUrls)}
+          optionsOpen={optionsOpen}
+          hasExtras={hasExtras}
+          selectedTagsCount={selectedTags.length}
+          hasQuickNote={Boolean(quickNote.trim())}
+        />
 
         <ImageLinkCapturePanel
           captureMode={captureMode}
@@ -342,62 +286,30 @@ export function SaveLinkBar({
           />
         )}
         {captureMode !== 'batch' && (
-          <div className="flex flex-col sm:flex-row gap-2.5">
-            <div className="relative flex-1">
-              <Link2
-                className="w-4 h-4 text-[#6B7585] dark:text-[#768092] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                id="save-url-input"
-                type="url"
-                inputMode="url"
-                autoFocus={autoFocusInput}
-                disabled={isProcessing}
-                value={urlInput}
-                onPaste={(e) => {
-                  if (handleImagePaste(e)) return;
-                  if (!onSaveBatchUrls) return;
-                  const pasted = e.clipboardData.getData('text');
-                  if (pasted && extractUrlsFromText(pasted, 20).validUrls.length > 1) {
-                    e.preventDefault();
-                    setBatchText(pasted);
-                    setCaptureMode('batch');
-                  }
-                }}
-                onChange={(e) => {
-                  setUrlInput(e.target.value);
-                  if (duplicateMatch) onDismissDuplicate();
-                }}
-                onBlur={() => setTouched(true)}
-                placeholder="https://example.com/article (or paste a screenshot)"
-                aria-invalid={Boolean(showValidationError)}
-                aria-describedby={showValidationError ? 'save-url-error' : 'save-url-hint'}
-                className={`w-full rounded-xl border pl-10 pr-3.5 py-2.5 text-sm bg-[#F7F8FA] dark:bg-[#0B0D11] text-[#11141A] dark:text-[#F2F4F8] placeholder:text-[#6B7585] dark:placeholder:text-[#656F80] transition-colors disabled:opacity-60 ${
-                  showValidationError
-                    ? 'border-rose-500 focus:border-rose-500'
-                    : 'border-[#E5E8EE] dark:border-white/10 focus:border-[#2553D6] dark:focus:border-[#4F7DF3]'
-                }`}
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={isDisabled}
-              title={disabledReason}
-              aria-label="Save Link"
-              className="btn-press inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium text-white bg-[#2553D6] hover:bg-[#1D44B8] dark:bg-[#4F7DF3] dark:hover:bg-[#3E6CE4] disabled:bg-[#E5E8EE] disabled:text-[#6B7585] dark:disabled:bg-[#1E2330] dark:disabled:text-[#768092] disabled:cursor-not-allowed whitespace-nowrap shrink-0"
-            >
-              {isProcessing ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  Saving
-                </>
-              ) : (
-                'Save Link'
-              )}
-            </button>
-          </div>
+          <SingleLinkCapturePanel
+            urlInput={urlInput}
+            onUrlChange={(value) => {
+              setUrlInput(value);
+              if (duplicateMatch) onDismissDuplicate();
+            }}
+            onPaste={(e) => {
+              if (handleImagePaste(e)) return;
+              if (!onSaveBatchUrls) return;
+              const pasted = e.clipboardData.getData('text');
+              if (pasted && extractUrlsFromText(pasted, 20).validUrls.length > 1) {
+                e.preventDefault();
+                setBatchText(pasted);
+                setCaptureMode('batch');
+              }
+            }}
+            onBlur={() => setTouched(true)}
+            autoFocus={autoFocusInput}
+            isProcessing={isProcessing}
+            isDisabled={isDisabled}
+            disabledReason={disabledReason}
+            showValidationError={Boolean(showValidationError)}
+            validationError={showValidationError ? validation.error : undefined}
+          />
         )}
         {/* Optional quick note & tag picker */}
         {optionsOpen && (
