@@ -22,6 +22,7 @@ import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useBookmarkCapture } from './hooks/useBookmarkCapture';
 import { useLibraryMaintenance } from './hooks/useLibraryMaintenance';
 import { useLibrarySearch } from './hooks/useLibrarySearch';
+import { useLibraryIntelligence } from './hooks/useLibraryIntelligence';
 import {
   buildTopicSummaries,
   TopicsView,
@@ -36,16 +37,13 @@ import {
   type SearchHistoryItem,
   type SmartTopicGroup,
   type SortOption,
-  type SynthesisBrief,
   type UserPreferences,
   type ViewMode,
   type WorkspaceUser,
 } from './types/bookmark';
 import {
-  clusterLibraryTopics,
   fetchServerHealth,
   previewLink,
-  synthesizeComparisonBrief,
   type ServerHealthResponse,
 } from './utils/api';
 import { parseImportedBookmarks } from './utils/importExport';
@@ -132,33 +130,16 @@ export default function App() {
   const [searchInput, setSearchInput] = useState('');
 
   // Smart grouping
-  const [isClustering, setIsClustering] = useState(false);
-  const [clusterError, setClusterError] = useState<string | null>(null);
   const [dismissedResurfaceIds, setDismissedResurfaceIds] = useState<string[]>([]);
 
   // Selection / bulk actions
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkTagInput, setBulkTagInput] = useState('');
 
-  // Reader drawer, synthesis modal, edit modal & async item actions
+  // Reader drawer, edit modal & async item actions
   const [editingBookmarkId, setEditingBookmarkId] = useState<string | null>(null);
   const [readerBookmarkId, setReaderBookmarkId] = useState<string | null>(null);
   const [fetchingReaderTextId, setFetchingReaderTextId] = useState<string | null>(null);
-  const [synthesisState, setSynthesisState] = useState<{
-    open: boolean;
-    sourceLabel: string;
-    bookmarks: Bookmark[];
-    status: 'idle' | 'loading' | 'ok' | 'unavailable' | 'insufficient' | 'error';
-    brief: SynthesisBrief | null;
-    errorMessage: string | null;
-  }>({
-    open: false,
-    sourceLabel: '',
-    bookmarks: [],
-    status: 'idle',
-    brief: null,
-    errorMessage: null,
-  });
   const [confirmState, setConfirmState] = useState<{
     title: string;
     description: string;
@@ -170,7 +151,6 @@ export default function App() {
 
   const mainScrollRef = useRef<HTMLDivElement>(null);
   const scrollPositionsRef = useRef<Record<string, number>>({});
-  const synthesisReqIdRef = useRef(0);
   const handledSaveParamRef = useRef(false);
   const bookmarksRef = useRef<Bookmark[]>(bookmarks);
   const activeUserIdRef = useRef<string | null>(user?.id ?? null);
@@ -190,38 +170,6 @@ export default function App() {
       .then((h) => setServerHealth(h))
       .catch(() => setServerHealth(null));
   }, [isOnline]);
-
-  // Global Cmd+K / Ctrl+K shortcut for command palette & Escape for mobile drawer
-  useEffect(() => {
-    if (!user) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        if (confirmState) return;
-        e.preventDefault();
-        setCommandPaletteOpen((open) => !open);
-      } else if (
-        e.key === 'Escape' &&
-        mobileMenuOpen &&
-        !confirmState &&
-        !commandPaletteOpen &&
-        !synthesisState.open &&
-        !editingBookmarkId &&
-        !readerBookmarkId
-      ) {
-        setMobileMenuOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    user,
-    confirmState,
-    mobileMenuOpen,
-    commandPaletteOpen,
-    synthesisState.open,
-    editingBookmarkId,
-    readerBookmarkId,
-  ]);
 
   // Sync Tailwind dark class with theme preference
   useEffect(() => {
@@ -264,6 +212,50 @@ export default function App() {
     },
     []
   );
+
+  const {
+    clusterError,
+    handleGenerateSmartGroups,
+    isClustering,
+    openSynthesisBrief,
+    resetIntelligence,
+    cancelSynthesis,
+    clearClusterError,
+    synthesisState,
+  } = useLibraryIntelligence({ bookmarks, isOnline, addToast, setSmartGroups });
+
+  // Global Cmd+K / Ctrl+K shortcut for command palette & Escape for mobile drawer
+  useEffect(() => {
+    if (!user) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        if (confirmState) return;
+        e.preventDefault();
+        setCommandPaletteOpen((open) => !open);
+      } else if (
+        e.key === 'Escape' &&
+        mobileMenuOpen &&
+        !confirmState &&
+        !commandPaletteOpen &&
+        !synthesisState.open &&
+        !editingBookmarkId &&
+        !readerBookmarkId
+      ) {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    user,
+    confirmState,
+    mobileMenuOpen,
+    commandPaletteOpen,
+    synthesisState.open,
+    editingBookmarkId,
+    readerBookmarkId,
+  ]);
+
 
   const navigateTo = useCallback(
     (section: NavSection) => {
@@ -772,62 +764,6 @@ export default function App() {
     [filterTopic, addToast]
   );
 
-  // AI Comparison Brief Synthesis
-  const openSynthesisBrief = useCallback(
-    async (targetBookmarks: Bookmark[], sourceLabel: string, focusPrompt?: string) => {
-      const reqId = ++synthesisReqIdRef.current;
-      const capped = targetBookmarks.slice(0, 12);
-      if (!isOnline) {
-        setSynthesisState({
-          open: true,
-          sourceLabel,
-          bookmarks: capped,
-          status: 'unavailable',
-          brief: null,
-          errorMessage: 'Generating an AI comparison brief requires an internet connection.',
-        });
-        return;
-      }
-      setSynthesisState({
-        open: true,
-        sourceLabel,
-        bookmarks: capped,
-        status: 'loading',
-        brief: null,
-        errorMessage: null,
-      });
-
-      const res = await synthesizeComparisonBrief(capped, focusPrompt);
-      if (reqId !== synthesisReqIdRef.current) return;
-      setSynthesisState((prev) => ({
-        ...prev,
-        status: res.status,
-        brief: res.brief,
-        errorMessage: res.reason || null,
-      }));
-    },
-    [isOnline]
-  );
-
-  // AI Smart Grouping
-  const handleGenerateSmartGroups = useCallback(async () => {
-    if (!isOnline) {
-      setClusterError('Smart grouping requires an internet connection.');
-      return;
-    }
-    if (bookmarks.length < 2) return;
-    setIsClustering(true);
-    setClusterError(null);
-    const res = await clusterLibraryTopics(bookmarks);
-    setIsClustering(false);
-    if (res.status === 'ok' && res.groups.length > 0) {
-      setSmartGroups(res.groups);
-      addToast('success', `Generated ${res.groups.length} smart groups`);
-    } else {
-      setClusterError(res.reason || 'Could not generate smart groups right now.');
-    }
-  }, [bookmarks, isOnline, addToast]);
-
   const handleSelectSmartGroup = useCallback(
     (group: SmartTopicGroup) => {
       resetFilters();
@@ -840,7 +776,7 @@ export default function App() {
   const handleClearSmartGroups = useCallback(() => {
     setSmartGroups([]);
     setActiveSmartGroupId(null);
-    setClusterError(null);
+    clearClusterError();
     addToast('info', 'Smart groups cleared');
   }, [addToast]);
 
@@ -880,7 +816,7 @@ export default function App() {
   const handleSignIn = (nextUser: WorkspaceUser) => {
     resetMaintenanceState(true);
     clearSearch();
-    synthesisReqIdRef.current += 1;
+    resetIntelligence();
     saveActiveUser(nextUser);
     const nextPrefs = loadPreferences(nextUser.id);
     const nextBookmarks = loadBookmarks(nextUser.id);
@@ -903,7 +839,6 @@ export default function App() {
     setCommandPaletteOpen(false);
     setConfirmState(null);
     setMobileMenuOpen(false);
-    setSynthesisState((prev) => ({ ...prev, open: false }));
     setDismissedResurfaceIds([]);
     addToast('success', `Signed in to ${nextUser.name}`);
   };
@@ -911,7 +846,7 @@ export default function App() {
   const handleSignOut = () => {
     resetMaintenanceState(true);
     clearSearch();
-    synthesisReqIdRef.current += 1;
+    resetIntelligence();
     saveActiveUser(null);
     bookmarksRef.current = [];
     setUser(null);
@@ -925,7 +860,6 @@ export default function App() {
     setCommandPaletteOpen(false);
     setConfirmState(null);
     setMobileMenuOpen(false);
-    setSynthesisState((prev) => ({ ...prev, open: false }));
   };
 
   const editingBookmark = useMemo(
@@ -1350,15 +1284,12 @@ export default function App() {
         status={synthesisState.status}
         brief={synthesisState.brief}
         errorMessage={synthesisState.errorMessage}
-        onClose={() => {
-          synthesisReqIdRef.current += 1;
-          setSynthesisState((prev) => ({ ...prev, open: false }));
-        }}
+        onClose={cancelSynthesis}
         onRegenerate={(focus) =>
           void openSynthesisBrief(synthesisState.bookmarks, synthesisState.sourceLabel, focus)
         }
         onOpenReader={(bm) => {
-          setSynthesisState((prev) => ({ ...prev, open: false }));
+          cancelSynthesis();
           openReaderForBookmark(bm);
         }}
         onCopyMarkdown={(md) => void copyText(md, 'Brief markdown copied')}
