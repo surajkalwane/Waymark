@@ -1,14 +1,15 @@
 import { ArrowRight } from 'lucide-react';
+import type { ComponentProps } from 'react';
 import type { Bookmark, NavSection } from '../types/bookmark';
 import { BookmarkCard } from './BookmarkCard';
 
-interface DashboardTopicSummary {
+export interface DashboardTopicSummary {
   name: string;
   count: number;
 }
 
 type DashboardCardActions = Pick<
-  React.ComponentProps<typeof BookmarkCard>,
+  ComponentProps<typeof BookmarkCard>,
   | 'onToggleSelect'
   | 'onToggleFavorite'
   | 'onToggleRead'
