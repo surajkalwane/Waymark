@@ -11,6 +11,8 @@ import {
 test('isNetworkOfflineError distinguishes offline fetch failures from validation errors', () => {
   assert.equal(isNetworkOfflineError(new Error('Invalid URL'), false), true);
   assert.equal(isNetworkOfflineError(new TypeError('Failed to fetch'), true), true);
+  assert.equal(isNetworkOfflineError(new TypeError('Cannot read properties of undefined'), true), false);
+  assert.equal(isNetworkOfflineError(new TypeError('Load failed'), true), true);
   assert.equal(isNetworkOfflineError(new Error('NetworkError when attempting to fetch resource'), true), true);
   assert.equal(isNetworkOfflineError(new Error('Private or internal network URLs cannot be fetched.'), true), false);
 });
