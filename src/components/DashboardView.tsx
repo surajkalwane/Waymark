@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { WorthRevisitingPanel, type ResurfacedPick } from './WorthRevisitingPanel';
-import { DashboardDiscoverySections } from './DashboardDiscoverySections';
+import { DashboardDiscoverySections, type DashboardTopicSummary } from './DashboardDiscoverySections';
 import { BookmarkCard } from './BookmarkCard';
 import { EmptyLibraryState } from './EmptyLibraryState';
 import { LibraryAnswerCard } from './LibraryAnswerCard';
@@ -37,11 +37,6 @@ interface DashboardStats {
   unread: number;
   favorites: number;
   topics: number;
-}
-
-interface DashboardTopicSummary {
-  name: string;
-  count: number;
 }
 
 interface DashboardViewData {
