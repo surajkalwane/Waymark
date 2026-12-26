@@ -220,6 +220,5 @@ export function BookmarkCardListItem({
       />
     </div>
       </article>
-    );
   );
 }
