@@ -84,3 +84,41 @@ test('app rejects invalid image extraction payload with 400', async () => {
     server.close();
   }
 });
+
+test('app rejects oversized embedding text before calling the AI provider', async () => {
+  const app = createApp();
+  const { server, url } = await startTestServer(app);
+
+  try {
+    const res = await fetch(`${url}/api/links/embed`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: 'x'.repeat(6001) }),
+    });
+    assert.equal(res.status, 400);
+    const json = await res.json();
+    assert.equal(json.error, 'Embedding text must be 6,000 characters or fewer.');
+  } finally {
+    server.close();
+  }
+});
+
+test('app rate-limits repeated AI analysis requests', async () => {
+  const app = createApp();
+  const { server, url } = await startTestServer(app);
+
+  try {
+    let lastStatus = 0;
+    for (let i = 0; i < 31; i += 1) {
+      const res = await fetch(`${url}/api/links/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      lastStatus = res.status;
+    }
+    assert.equal(lastStatus, 429);
+  } finally {
+    server.close();
+  }
+});
