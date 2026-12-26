@@ -24,6 +24,7 @@ import { useThemeTransition } from './hooks/useThemeTransition';
 import { useWorkspacePersistence } from './hooks/useWorkspacePersistence';
 import { useGlobalKeyboardShortcuts } from './hooks/useGlobalKeyboardShortcuts';
 import { useBookmarkImport } from './hooks/useBookmarkImport';
+import { useWorkspaceSession } from './hooks/useWorkspaceSession';
 import { useLibraryMaintenance } from './hooks/useLibraryMaintenance';
 import { useLibrarySearch } from './hooks/useLibrarySearch';
 import { useLibraryIntelligence } from './hooks/useLibraryIntelligence';
@@ -64,7 +65,6 @@ import {
   loadPreferences,
   loadSearchHistory,
   loadSmartGroups,
-  saveActiveUser,
 } from './utils/storage';
 
 const PAGE_SIZE = 12;
@@ -550,55 +550,33 @@ export default function App() {
     setBookmarks,
   });
 
-  // Workspace sign in / out
-  const handleSignIn = (nextUser: WorkspaceUser) => {
-    resetMaintenanceState(true);
-    clearSearch();
-    resetIntelligence();
-    saveActiveUser(nextUser);
-    const nextPrefs = loadPreferences(nextUser.id);
-    const nextBookmarks = loadBookmarks(nextUser.id);
-    bookmarksRef.current = nextBookmarks;
-    setKnownWorkspaces(loadKnownWorkspaces());
-    setUser(nextUser);
-    setBookmarks(nextBookmarks);
-    setPreferences(nextPrefs);
-    setViewMode(nextPrefs.defaultViewMode);
-    setSortBy(nextPrefs.defaultSort);
-    setSearchHistory(loadSearchHistory(nextUser.id));
-    setSmartGroups(loadSmartGroups(nextUser.id));
-    setActiveSmartGroupId(null);
-    setActiveNav('dashboard');
-    setSelectedIds([]);
-    setSearchInput('');
-    setReaderBookmarkId(null);
-    setEditingBookmarkId(null);
-    resetCaptureState();
-    setCommandPaletteOpen(false);
-    setConfirmState(null);
-    setMobileMenuOpen(false);
-    setDismissedResurfaceIds([]);
-    addToast('success', `Signed in to ${nextUser.name}`);
-  };
-
-  const handleSignOut = () => {
-    resetMaintenanceState(true);
-    clearSearch();
-    resetIntelligence();
-    saveActiveUser(null);
-    bookmarksRef.current = [];
-    setUser(null);
-    setBookmarks([]);
-    setSelectedIds([]);
-    setActiveSmartGroupId(null);
-    setSearchInput('');
-    setReaderBookmarkId(null);
-    setEditingBookmarkId(null);
-    resetCaptureState();
-    setCommandPaletteOpen(false);
-    setConfirmState(null);
-    setMobileMenuOpen(false);
-  };
+  const { handleSignIn, handleSignOut } = useWorkspaceSession({
+    activeUserIdRef,
+    bookmarksRef,
+    addToast,
+    clearSearch,
+    resetIntelligence,
+    resetMaintenanceState,
+    resetCaptureState,
+    setKnownWorkspaces,
+    setUser,
+    setBookmarks,
+    setPreferences,
+    setViewMode,
+    setSortBy,
+    setSearchHistory,
+    setSmartGroups,
+    setActiveSmartGroupId,
+    setActiveNav,
+    setSelectedIds,
+    setSearchInput,
+    setReaderBookmarkId,
+    setEditingBookmarkId,
+    setCommandPaletteOpen,
+    setConfirmState,
+    setMobileMenuOpen,
+    setDismissedResurfaceIds,
+  });
 
   const editingBookmark = useMemo(
     () => bookmarks.find((b) => b.id === editingBookmarkId) || null,
