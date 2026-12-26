@@ -83,6 +83,7 @@ export function LibraryToolbar({
   onRequestBulkDelete,
 }: LibraryToolbarProps) {
   return (
+    <>
 
                 <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
                   <div className="flex flex-wrap items-end gap-3">
@@ -340,5 +341,6 @@ export function LibraryToolbar({
                   </div>
                 )}
 
+    </>
   );
 }
