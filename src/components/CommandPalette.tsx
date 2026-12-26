@@ -1,21 +1,6 @@
-import {
-  Bookmark as BookmarkIcon,
-  BookOpenCheck,
-  Compass,
-  CornerDownLeft,
-  Heart,
-  LayoutGrid,
-  Link2,
-  Moon,
-  Search,
-  Settings,
-  Sparkles,
-  Sun,
-  X,
-} from 'lucide-react';
+import { CornerDownLeft, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CONTENT_TYPE_LABELS,
   type Bookmark,
   type NavSection,
 } from '../types/bookmark';
