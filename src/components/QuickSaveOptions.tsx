@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 
 interface QuickSaveOptionsProps {
+  resetKey: number;
   quickNote: string;
   onQuickNoteChange: (value: string) => void;
   selectedTags: string[];
@@ -10,6 +11,7 @@ interface QuickSaveOptionsProps {
 }
 
 export function QuickSaveOptions({
+  resetKey,
   quickNote,
   onQuickNoteChange,
   selectedTags,
@@ -17,6 +19,10 @@ export function QuickSaveOptions({
   availableTags,
 }: QuickSaveOptionsProps) {
   const [customTagInput, setCustomTagInput] = useState('');
+
+  useEffect(() => {
+    setCustomTagInput('');
+  }, [resetKey]);
   const maxTagsReached = selectedTags.length >= 10;
 
   const toggleTag = (tag: string) => {
