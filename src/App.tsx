@@ -564,9 +564,7 @@ export default function App() {
     [markViewed]
   );
 
-  const handleFetchArticleText = useCallback(
-    async (bookmark: Bookmark) => {
-      i) => {
+  const handleUpdateHighlights = useCallback((id: string, highlights: BookmarkHighlight[]) => {
     setBookmarks((prev) =>
       updateBookmarkHighlights(prev, id, highlights, new Date().toISOString())
     );
