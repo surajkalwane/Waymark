@@ -13,6 +13,7 @@ interface UseLibraryViewModelOptions {
   bookmarks: Bookmark[];
   activeNav: NavSection;
   activeSmartGroup: SmartTopicGroup | null;
+  activeSmartGroupId: string | null;
   filterTopic: string;
   filterType: ContentTypeCategory | 'all';
   filterDomain: string;
@@ -30,6 +31,7 @@ export function useLibraryViewModel({
   bookmarks,
   activeNav,
   activeSmartGroup,
+  activeSmartGroupId,
   filterTopic,
   filterType,
   filterDomain,
@@ -51,7 +53,7 @@ export function useLibraryViewModel({
     filterDomain,
     filterReadStatus,
     filterDateRange,
-    activeSmartGroup?.id,
+    activeSmartGroupId,
     activeIntent,
     setSelectedIds,
   ]);
