@@ -23,6 +23,7 @@ import { useReaderArticleText } from './hooks/useReaderArticleText';
 import { useThemeTransition } from './hooks/useThemeTransition';
 import { useWorkspacePersistence } from './hooks/useWorkspacePersistence';
 import { useGlobalKeyboardShortcuts } from './hooks/useGlobalKeyboardShortcuts';
+import { useBookmarkImport } from './hooks/useBookmarkImport';
 import { useLibraryMaintenance } from './hooks/useLibraryMaintenance';
 import { useLibrarySearch } from './hooks/useLibrarySearch';
 import { useLibraryIntelligence } from './hooks/useLibraryIntelligence';
@@ -46,8 +47,6 @@ import {
   type WorkspaceUser,
 } from './types/bookmark';
 import type { ServerHealthResponse } from './utils/api';
-import { parseImportedBookmarks } from './utils/importExport';
-import { buildImportedBookmarkRecords } from './utils/bookmarkImport';
 import { getDisplayedBookmarks } from './utils/bookmarkFilters';
 import {
   markBookmarkViewed,
@@ -545,37 +544,11 @@ export default function App() {
     addToast('info', 'Smart groups cleared');
   }, [addToast]);
 
-  // Import bookmarks
-  const handleImportFile = useCallback(
-    (content: string, fileName: string) => {
-      const parsed = parseImportedBookmarks(content);
-      if (parsed.error) {
-        addToast('error', 'Import failed', parsed.error);
-        return;
-      }
-
-      const result = buildImportedBookmarkRecords(
-        bookmarksRef.current,
-        parsed.items,
-        new Date().toISOString(),
-        () => `imp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
-      );
-
-      if (result.importedCount > 0) {
-        bookmarksRef.current = result.bookmarks;
-        setBookmarks(result.bookmarks);
-      }
-
-      addToast(
-        result.importedCount > 0 ? 'success' : 'info',
-        `Imported ${result.importedCount} ${result.importedCount === 1 ? 'link' : 'links'} from ${fileName}`,
-        `${result.duplicates} duplicate${result.duplicates === 1 ? '' : 's'} skipped${
-          parsed.skippedInvalid ? `, ${parsed.skippedInvalid} invalid skipped` : ''
-        }.`
-      );
-    },
-    [addToast]
-  );
+  const { handleImportFile } = useBookmarkImport({
+    addToast,
+    bookmarksRef,
+    setBookmarks,
+  });
 
   // Workspace sign in / out
   const handleSignIn = (nextUser: WorkspaceUser) => {
