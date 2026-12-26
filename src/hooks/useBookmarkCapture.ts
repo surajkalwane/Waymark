@@ -1,10 +1,11 @@
 import { useCallback, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
-import type { BatchSaveProgress, SaveLinkOptions } from '../components/SaveLinkBar';
+import type { SaveLinkOptions } from '../components/SaveLinkBar';
 import type { ToastItem } from '../components/ToastHost';
 import type { Bookmark, SaveProgressStage, UserPreferences, WorkspaceUser } from '../types/bookmark';
 import { previewLink, type ServerHealthResponse } from '../utils/api';
 import { useOfflineBookmarkSync } from './useOfflineBookmarkSync';
 import { useBookmarkEnrichment } from './useBookmarkEnrichment';
+import { useBatchBookmarkCapture } from './useBatchBookmarkCapture';
 import { buildOfflineBookmarkDraft, isNetworkOfflineError } from '../utils/offlineSync';
 import { normalizeUrlForDedup, validateAndPrepareUrl } from '../utils/urlUtils';
 
@@ -41,7 +42,6 @@ export function useBookmarkCapture({
   const [saveStageMessage, setSaveStageMessage] = useState('');
   const [duplicateMatch, setDuplicateMatch] = useState<Bookmark | null>(null);
   const [justSavedId, setJustSavedId] = useState<string | null>(null);
-  const [batchProgress, setBatchProgress] = useState<BatchSaveProgress | null>(null);
 
   const saveStageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -271,53 +271,29 @@ export function useBookmarkCapture({
     ]
   );
 
-  // Batch save multiple pasted or image-extracted URLs sequentially
-  const handleSaveBatchUrls = useCallback(
-    async (urls: string[], options?: SaveLinkOptions): Promise<boolean> => {
-      if (urls.length === 0) return false;
-      const workspaceId = activeUserIdRef.current;
-      let savedCount = 0;
+  const resetSaveStage = useCallback(() => {
+    setSaveStage('idle');
+    setSaveStageMessage('');
+  }, []);
 
-      for (let i = 0; i < urls.length; i += 1) {
-        if (activeUserIdRef.current !== workspaceId) break;
-        const checked = validateAndPrepareUrl(urls[i]);
-        setBatchProgress({
-          current: i + 1,
-          total: urls.length,
-          currentDomain: checked.valid ? checked.domain : urls[i],
-        });
-        const ok = await handleSaveUrl(urls[i], { ...options, silent: true });
-        if (ok) savedCount += 1;
-      }
-
-      setBatchProgress(null);
-      setSaveStage('idle');
-      setSaveStageMessage('');
-      if (savedCount > 0) {
-        addToast(
-          'success',
-          `Saved ${savedCount} ${savedCount === 1 ? 'link' : 'links'}`,
-          savedCount < urls.length
-            ? `${urls.length - savedCount} skipped as duplicates or unreachable.`
-            : undefined
-        );
-      } else {
-        addToast('info', 'No new links saved', 'All selected links were already saved or could not be reached.');
-      }
-      return savedCount > 0;
-    },
-    [handleSaveUrl, addToast]
-  );
-
+  const {
+    batchProgress,
+    handleSaveBatchUrls,
+    resetBatchProgress,
+  } = useBatchBookmarkCapture({
+    activeUserIdRef,
+    addToast,
+    handleSaveUrl,
+    onBatchFinished: resetSaveStage,
+  });
 
   const dismissDuplicate = useCallback(() => setDuplicateMatch(null), []);
 
   const resetCaptureState = useCallback(() => {
-    setBatchProgress(null);
+    resetBatchProgress();
     setDuplicateMatch(null);
-    setSaveStage('idle');
-    setSaveStageMessage('');
-  }, []);
+    resetSaveStage();
+  }, [resetBatchProgress, resetSaveStage]);
 
   return {
     batchProgress,
