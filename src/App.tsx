@@ -29,18 +29,16 @@ import { useLibraryOverview } from './hooks/useLibraryOverview';
 import { useBookmarkItemActions } from './hooks/useBookmarkItemActions';
 import { useWorkspaceNavigation } from './hooks/useWorkspaceNavigation';
 import { useToastNotifications } from './hooks/useToastNotifications';
+import { useLibraryFilterState } from './hooks/useLibraryFilterState';
 import { TopicsView } from './components/TopicsView';
 import { WorkspaceAuthScreen } from './components/WorkspaceAuthScreen';
 import { WorkspaceChrome } from './components/WorkspaceChrome';
 import {
   type Bookmark,
-  type ContentTypeCategory,
   type NavSection,
   type SearchHistoryItem,
   type SmartTopicGroup,
-  type SortOption,
   type UserPreferences,
-  type ViewMode,
   type WorkspaceUser,
 } from './types/bookmark';
 import type { ServerHealthResponse } from './utils/api';
@@ -88,17 +86,32 @@ export default function App() {
   );
   const [serverHealth, setServerHealth] = useState<ServerHealthResponse | null>(null);
 
-  // Filters & sorting
-  const [viewMode, setViewMode] = useState<ViewMode>(preferences.defaultViewMode);
-  const [sortBy, setSortBy] = useState<SortOption>(preferences.defaultSort);
-  const [filterTopic, setFilterTopic] = useState<string>('all');
-  const [filterType, setFilterType] = useState<ContentTypeCategory | 'all'>('all');
-  const [filterDomain, setFilterDomain] = useState<string>('all');
-  const [filterReadStatus, setFilterReadStatus] = useState<'all' | 'read' | 'unread'>('all');
-  const [filterDateRange, setFilterDateRange] = useState<'all' | '7d' | '30d' | '90d'>('all');
-  const [activeSmartGroupId, setActiveSmartGroupId] = useState<string | null>(null);
-  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
-
+  const {
+    viewMode,
+    setViewMode,
+    sortBy,
+    setSortBy,
+    filterTopic,
+    setFilterTopic,
+    filterType,
+    setFilterType,
+    filterDomain,
+    setFilterDomain,
+    filterReadStatus,
+    setFilterReadStatus,
+    filterDateRange,
+    setFilterDateRange,
+    activeSmartGroupId,
+    setActiveSmartGroupId,
+    visibleLimit,
+    setVisibleLimit,
+    hasActiveFilters,
+    resetFilters,
+  } = useLibraryFilterState({
+    defaultViewMode: preferences.defaultViewMode,
+    defaultSort: preferences.defaultSort,
+    pageSize: PAGE_SIZE,
+  });
 
   // Search flow
   const [searchInput, setSearchInput] = useState('');
@@ -329,23 +342,6 @@ export default function App() {
       sortBy,
     ]
   );
-
-  const hasActiveFilters =
-    activeSmartGroupId !== null ||
-    filterTopic !== 'all' ||
-    filterType !== 'all' ||
-    filterDomain !== 'all' ||
-    filterReadStatus !== 'all' ||
-    filterDateRange !== 'all';
-
-  const resetFilters = () => {
-    setActiveSmartGroupId(null);
-    setFilterTopic('all');
-    setFilterType('all');
-    setFilterDomain('all');
-    setFilterReadStatus('all');
-    setFilterDateRange('all');
-  };
 
   // Bookmarklet / ?save=<url> quick-capture param
   useEffect(() => {
