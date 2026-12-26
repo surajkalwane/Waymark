@@ -41,8 +41,6 @@ import {
 import { WorkspaceAuthScreen } from './components/WorkspaceAuthScreen';
 import { WorkspaceChrome } from './components/WorkspaceChrome';
 import {
-  ALL_CONTENT_TYPES,
-  CONTENT_TYPE_LABELS,
   type Bookmark,
   type BookmarkHighlight,
   type ContentTypeCategory,
