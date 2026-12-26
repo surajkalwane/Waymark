@@ -25,10 +25,8 @@ import { useLibraryMaintenance } from './hooks/useLibraryMaintenance';
 import { useLibrarySearch } from './hooks/useLibrarySearch';
 import { useLibraryIntelligence } from './hooks/useLibraryIntelligence';
 import { useBookmarkCollectionActions, type ConfirmationState } from './hooks/useBookmarkCollectionActions';
-import {
-  buildTopicSummaries,
-  TopicsView,
-} from './components/TopicsView';
+import { useLibraryOverview } from './hooks/useLibraryOverview';
+import { TopicsView } from './components/TopicsView';
 import { WorkspaceAuthScreen } from './components/WorkspaceAuthScreen';
 import { WorkspaceChrome } from './components/WorkspaceChrome';
 import {
@@ -51,8 +49,6 @@ import {
   toggleBookmarkRead,
   updateBookmarkHighlights,
 } from './utils/bookmarkMutations';
-import { selectResurfacedBookmarks } from './utils/libraryInsights';
-import { getPendingOfflineSyncBookmarks } from './utils/offlineSync';
 import {
   clearWorkspaceData,
   loadActiveUser,
@@ -213,23 +209,25 @@ export default function App() {
   });
 
 
-  // Derived collections & counts
-  const bookmarksById = useMemo(
-    () => new Map(bookmarks.map((b) => [b.id, b])),
-    [bookmarks]
-  );
-  const existingNormalizedUrls = useMemo(
-    () => new Set(bookmarks.map((b) => b.normalizedUrl)),
-    [bookmarks]
-  );
-  const activeSmartGroup = useMemo(
-    () => smartGroups.find((g) => g.id === activeSmartGroupId) || null,
-    [smartGroups, activeSmartGroupId]
-  );
-  const pendingOfflineBookmarks = useMemo(
-    () => getPendingOfflineSyncBookmarks(bookmarks),
-    [bookmarks]
-  );
+  const {
+    bookmarksById,
+    existingNormalizedUrls,
+    activeSmartGroup,
+    pendingOfflineBookmarks,
+    topicSummaries,
+    allTopics,
+    allDomains,
+    stats,
+    resurfacedPicks,
+    recentlyViewed,
+    recentlySaved,
+  } = useLibraryOverview({
+    bookmarks,
+    smartGroups,
+    activeSmartGroupId,
+    dismissedResurfaceIds,
+  });
+
   const {
     batchProgress,
     dismissDuplicate,
@@ -290,47 +288,6 @@ export default function App() {
     setBookmarks,
     unenrichedBookmarks,
   });
-  const topicSummaries = useMemo(() => buildTopicSummaries(bookmarks), [bookmarks]);
-  const allTopics = useMemo(() => topicSummaries.map((t) => t.name), [topicSummaries]);
-  const allDomains = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const b of bookmarks) {
-      counts.set(b.domain, (counts.get(b.domain) || 0) + 1);
-    }
-    return Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .map(([domain]) => domain);
-  }, [bookmarks]);
-
-  const stats = useMemo(() => {
-    const unread = bookmarks.filter((b) => !b.isRead).length;
-    const favorites = bookmarks.filter((b) => b.isFavorite).length;
-    return {
-      total: bookmarks.length,
-      unread,
-      favorites,
-      topics: topicSummaries.length,
-    };
-  }, [bookmarks, topicSummaries.length]);
-
-  const resurfacedPicks = useMemo(
-    () => selectResurfacedBookmarks(bookmarks, Date.now(), 3, dismissedResurfaceIds),
-    [bookmarks, dismissedResurfaceIds]
-  );
-
-  const recentlyViewed = useMemo(() => {
-    return bookmarks
-      .filter((b) => Boolean(b.lastViewedAt))
-      .sort((a, b) => (b.lastViewedAt || '').localeCompare(a.lastViewedAt || ''))
-      .slice(0, 3);
-  }, [bookmarks]);
-
-  const recentlySaved = useMemo(() => {
-    return [...bookmarks]
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, 6);
-  }, [bookmarks]);
-
   const {
     activeIntent,
     cancelSearch,
