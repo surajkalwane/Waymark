@@ -879,7 +879,7 @@ export default function App() {
   // Workspace sign in / out
   const handleSignIn = (nextUser: WorkspaceUser) => {
     resetMaintenanceState(true);
-    cancelSearch();
+    clearSearch();
     synthesisReqIdRef.current += 1;
     saveActiveUser(nextUser);
     const nextPrefs = loadPreferences(nextUser.id);
@@ -896,8 +896,6 @@ export default function App() {
     setActiveSmartGroupId(null);
     setActiveNav('dashboard');
     setSelectedIds([]);
-    setActiveIntent(null);
-    setLibraryAnswer(null);
     setSearchInput('');
     setReaderBookmarkId(null);
     setEditingBookmarkId(null);
@@ -912,15 +910,13 @@ export default function App() {
 
   const handleSignOut = () => {
     resetMaintenanceState(true);
-    cancelSearch();
+    clearSearch();
     synthesisReqIdRef.current += 1;
     saveActiveUser(null);
     bookmarksRef.current = [];
     setUser(null);
     setBookmarks([]);
     setSelectedIds([]);
-    setActiveIntent(null);
-    setLibraryAnswer(null);
     setActiveSmartGroupId(null);
     setSearchInput('');
     setReaderBookmarkId(null);
@@ -1023,10 +1019,7 @@ export default function App() {
                   onQueryChange: (value) => {
                     setSearchInput(value);
                     if (!value.trim()) {
-                      cancelSearch();
-                      setIsSearching(false);
-                      setActiveIntent(null);
-                      setLibraryAnswer(null);
+                      clearSearch();
                     }
                   },
                   onSubmitSearch: runSearch,
@@ -1111,10 +1104,7 @@ export default function App() {
                 onQueryChange: (val) => {
                   setSearchInput(val);
                   if (!val.trim()) {
-                    cancelSearch();
-                    setIsSearching(false);
-                    setActiveIntent(null);
-                    setLibraryAnswer(null);
+                    clearSearch();
                   }
                 },
                 onSubmitSearch: runSearch,
@@ -1291,7 +1281,6 @@ export default function App() {
                       setSearchHistory([]);
                       setSmartGroups([]);
                       setActiveSmartGroupId(null);
-                      setLibraryAnswer(null);
                       setDismissedResurfaceIds([]);
                       resetCaptureState();
                       setSelectedIds([]);
