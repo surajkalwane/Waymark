@@ -56,13 +56,11 @@ export function ReaderDrawer({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [bookmark, onClose]);
 
-  }, [bookmark?.mainTextExcerpt]);
 
   if (!bookmark) return null;
 
   const highlights = bookmark.highlights || [];
   const safeHref = isSafeHttpHref(bookmark.url) ? bookmark.url : '#';
-  const readMinutes = estimateReadingMinutes(bookmark.mainTextExcerpt || bookmark.summary);
 
   const addHighlight = (text: string, note?: string) => {
     const cleaned = text.replace(/\s+/g, ' ').trim().slice(0, 600);
