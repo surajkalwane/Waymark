@@ -5,7 +5,6 @@ export function isNetworkOfflineError(
   onlineFlag: boolean = typeof navigator !== 'undefined' ? navigator.onLine : true
 ): boolean {
   if (!onlineFlag) return true;
-  if (err instanceof TypeError) return true;
   const msg = err instanceof Error ? err.message.toLowerCase() : String(err || '').toLowerCase();
   return (
     msg.includes('failed to fetch') ||
