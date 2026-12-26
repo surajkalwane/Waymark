@@ -6,8 +6,8 @@ import {
   Tag,
   Trash2,
 } from 'lucide-react';
+import { ALL_CONTENT_TYPES, CONTENT_TYPE_LABELS } from '../types/bookmark';
 import type {
-  Bookmark,
   ContentTypeCategory,
   NavSection,
   ParsedSearchIntent,
@@ -30,7 +30,7 @@ interface LibraryToolbarProps {
   viewMode: ViewMode;
   selectedIds: string[];
   bulkTagInput: string;
-  visibleSlice: Array<{ bookmark: Bookmark }>;
+  visibleBookmarkIds: string[];
   aiConfigured: boolean;
   onFilterTopicChange: (value: string) => void;
   onFilterTypeChange: (value: ContentTypeCategory | 'all') => void;
@@ -64,7 +64,7 @@ export function LibraryToolbar({
   viewMode,
   selectedIds,
   bulkTagInput,
-  visibleSlice,
+  visibleBookmarkIds,
   aiConfigured,
   onFilterTopicChange,
   onFilterTypeChange,
@@ -254,10 +254,10 @@ export function LibraryToolbar({
                       </span>
                       <button
                         type="button"
-                        onClick={() => onSelectVisible(visibleSlice.map((r) => r.bookmark.id))}
+                        onClick={() => onSelectVisible(visibleBookmarkIds)}
                         className="text-[#2553D6] dark:text-[#84A5FA] hover:underline"
                       >
-                        Select visible ({visibleSlice.length})
+                        Select visible ({visibleBookmarkIds.length})
                       </button>
                       <button
                         type="button"
