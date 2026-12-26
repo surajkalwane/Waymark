@@ -551,7 +551,6 @@ export default function App() {
   });
 
   const { handleSignIn, handleSignOut } = useWorkspaceSession({
-    activeUserIdRef,
     bookmarksRef,
     addToast,
     clearSearch,
