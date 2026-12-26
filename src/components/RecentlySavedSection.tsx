@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { ArrowRight } from 'lucide-react';
 import type { Bookmark, NavSection } from '../types/bookmark';
 import { BookmarkCard } from './BookmarkCard';
 import { EmptyLibraryState } from './EmptyLibraryState';
@@ -52,7 +53,7 @@ export function RecentlySavedSection({
             className="inline-flex items-center gap-1 text-xs font-medium text-[#2553D6] dark:text-[#7398F8] hover:underline"
           >
             View all {bookmarkCount}
-            <span aria-hidden="true">→</span>
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         )}
       </div>
