@@ -18,7 +18,6 @@ import type {
   LibraryAnswerState,
   NavSection,
   ParsedSearchIntent,
-  SearchHistoryItem,
   SmartTopicGroup,
   SortOption,
   ViewMode,
@@ -170,9 +169,7 @@ export function BookmarksLibraryView({
   const visibleSlice = displayedResults.slice(0, visibleLimit);
 
   return (
-            {/* ALL BOOKMARKS / FAVORITES / READING LIST */}
-            {showLibraryFilters && (
-              <div className="space-y-6">
+    <div className="space-y-6">
                 {activeNav === 'all' && (
                   <SaveLinkBar {...saveLinkBarProps} />
                 )}
@@ -184,7 +181,7 @@ export function BookmarksLibraryView({
                     query={activeIntent.rawQuery}
                     answerState={libraryAnswer}
                     bookmarksById={bookmarksById}
-                    onOpenBookmark={openReaderForBookmark}
+                    onOpenBookmark={onOpenReader}
                   />
                 )}
 
@@ -496,13 +493,7 @@ export function BookmarksLibraryView({
                         ? 'Clear search & filters'
                         : 'Browse All Bookmarks'
                     }
-                    onAction={() => {
-                      if (hasActiveFilters || searchInput.trim() || activeIntent) {
-                        onEmptyAction();
-                      } else {
-                        onEmptyAction();
-                      }
-                    }}
+                    onAction={onEmptyAction}
                   />
                 ) : (
                   <>
@@ -549,7 +540,6 @@ export function BookmarksLibraryView({
                     )}
                   </>
                 )}
-              </div>
-            )}
+    </div>
   );
 }
