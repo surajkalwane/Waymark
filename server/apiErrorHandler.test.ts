@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import express from 'express';
+import express, { type Express } from 'express';
 import http from 'node:http';
 import { apiErrorHandler } from './apiErrorHandler';
 import { asyncHandler } from './routes/asyncHandler';
 
-function startTestServer(app: express.Express): Promise<{ server: http.Server; url: string }> {
+function startTestServer(app: Express): Promise<{ server: http.Server; url: string }> {
   return new Promise((resolve, reject) => {
     const server = http.createServer(app);
     server.listen(0, '127.0.0.1', () => {
