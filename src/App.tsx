@@ -85,6 +85,7 @@ import {
   type ServerHealthResponse,
 } from './utils/api';
 import { parseImportedBookmarks } from './utils/importExport';
+import { getDisplayedBookmarks } from './utils/bookmarkFilters';
 import {
   addTagToBookmarks,
   dedupeTagsCaseInsensitive,
@@ -609,109 +610,35 @@ export default function App() {
   }, [sortBy]);
 
   // Filtered + sorted library items (library toolbar filters only apply on library views, never leaking onto Dashboard)
-  const isLibraryNav =
-    activeNav === 'all' || activeNav === 'favorites' || activeNav === 'reading-list';
-
-  const displayedResults = useMemo(() => {
-    let base = bookmarks;
-
-    if (activeNav === 'favorites') {
-      base = base.filter((b) => b.isFavorite);
-    } else if (activeNav === 'reading-list') {
-      base = base.filter((b) => !b.isRead);
-    }
-
-    if (isLibraryNav) {
-      if (activeSmartGroup) {
-        const idSet = new Set(activeSmartGroup.bookmarkIds);
-        base = base.filter((b) => idSet.has(b.id));
-      }
-
-      if (filterTopic !== 'all') {
-        const tLower = filterTopic.toLowerCase();
-        base = base.filter((b) => b.tags.some((t) => t.toLowerCase() === tLower));
-      }
-      if (filterType !== 'all') {
-        base = base.filter((b) => b.contentType === filterType);
-      }
-      if (filterDomain !== 'all') {
-        base = base.filter((b) => b.domain === filterDomain);
-      }
-      if (activeNav === 'all') {
-        if (filterReadStatus === 'read') {
-          base = base.filter((b) => b.isRead);
-        } else if (filterReadStatus === 'unread') {
-          base = base.filter((b) => !b.isRead);
-        }
-      }
-      if (filterDateRange !== 'all') {
-        const days = filterDateRange === '7d' ? 7 : filterDateRange === '30d' ? 30 : 90;
-        const cutoff = new Date();
-        cutoff.setDate(cutoff.getDate() - days);
-        const cutoffIso = cutoff.toISOString();
-        base = base.filter((b) => b.createdAt >= cutoffIso);
-      }
-    }
-
-    if (activeIntent) {
-      const ranked = rankBookmarksWithIntent(base, activeIntent);
-      if (sortBy === 'newest') {
-        return [...ranked].sort((a, b) =>
-          b.bookmark.createdAt.localeCompare(a.bookmark.createdAt)
-        );
-      }
-      if (sortBy === 'oldest') {
-        return [...ranked].sort((a, b) =>
-          a.bookmark.createdAt.localeCompare(b.bookmark.createdAt)
-        );
-      }
-      if (sortBy === 'title') {
-        return [...ranked].sort((a, b) => a.bookmark.title.localeCompare(b.bookmark.title));
-      }
-      return ranked;
-    }
-
-    // Live instant client filtering while typing before hitting Enter
-    const quick = searchInput.trim().toLowerCase();
-    if (quick) {
-      const filtered = base.filter((b) => {
-        const hay = [
-          b.title,
-          b.domain,
-          b.summary || '',
-          b.description || '',
-          b.notes,
-          b.tags.join(' '),
-          CONTENT_TYPE_LABELS[b.contentType],
-        ]
-          .join(' ')
-          .toLowerCase();
-        return hay.includes(quick);
-      });
-      base = filtered;
-    }
-
-    const sorted = [...base].sort((a, b) => {
-      if (sortBy === 'oldest') return a.createdAt.localeCompare(b.createdAt);
-      if (sortBy === 'title') return a.title.localeCompare(b.title);
-      return b.createdAt.localeCompare(a.createdAt);
-    });
-
-    return sorted.map((bookmark) => ({ bookmark, matchReasons: undefined as string[] | undefined }));
-  }, [
-    bookmarks,
-    activeNav,
-    isLibraryNav,
-    activeSmartGroup,
-    filterTopic,
-    filterType,
-    filterDomain,
-    filterReadStatus,
-    filterDateRange,
-    activeIntent,
-    searchInput,
-    sortBy,
-  ]);
+  const displayedResults = useMemo(
+    () =>
+      getDisplayedBookmarks({
+        bookmarks,
+        activeNav,
+        activeSmartGroup,
+        filterTopic,
+        filterType,
+        filterDomain,
+        filterReadStatus,
+        filterDateRange,
+        activeIntent,
+        searchInput,
+        sortBy,
+      }),
+    [
+      bookmarks,
+      activeNav,
+      activeSmartGroup,
+      filterTopic,
+      filterType,
+      filterDomain,
+      filterReadStatus,
+      filterDateRange,
+      activeIntent,
+      searchInput,
+      sortBy,
+    ]
+  );
 
   const hasActiveFilters =
     activeSmartGroupId !== null ||
