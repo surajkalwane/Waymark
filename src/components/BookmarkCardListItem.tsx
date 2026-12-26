@@ -59,6 +59,9 @@ export function BookmarkCardListItem({
   onFavorite,
   onFaviconError,
 }: BookmarkCardListItemProps) {
+  const highlightCount = bookmark.highlights?.length || 0;
+  const isBrokenLink = bookmark.linkHealth?.status === 'broken';
+
   return (
       <article
     className={`card-arrive group relative flex flex-col sm:flex-row sm:items-center gap-3.5 rounded-xl border px-4 py-3.5 transition-colors bg-white dark:bg-[#12151C] ${
