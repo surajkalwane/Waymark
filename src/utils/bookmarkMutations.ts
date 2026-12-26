@@ -94,3 +94,46 @@ export function mergeBookmarkTags(
   });
   return { bookmarks: next, affected };
 }
+
+export function toggleBookmarkFavorite(
+  bookmarks: Bookmark[],
+  id: string,
+  updatedAt: string
+): Bookmark[] {
+  return bookmarks.map((bookmark) =>
+    bookmark.id === id
+      ? { ...bookmark, isFavorite: !bookmark.isFavorite, updatedAt }
+      : bookmark
+  );
+}
+
+export function toggleBookmarkRead(
+  bookmarks: Bookmark[],
+  id: string,
+  updatedAt: string
+): Bookmark[] {
+  return bookmarks.map((bookmark) =>
+    bookmark.id === id ? { ...bookmark, isRead: !bookmark.isRead, updatedAt } : bookmark
+  );
+}
+
+export function markBookmarkViewed(
+  bookmarks: Bookmark[],
+  id: string,
+  viewedAt: string
+): Bookmark[] {
+  return bookmarks.map((bookmark) =>
+    bookmark.id === id ? { ...bookmark, lastViewedAt: viewedAt } : bookmark
+  );
+}
+
+export function updateBookmarkHighlights(
+  bookmarks: Bookmark[],
+  id: string,
+  highlights: Bookmark['highlights'],
+  updatedAt: string
+): Bookmark[] {
+  return bookmarks.map((bookmark) =>
+    bookmark.id === id ? { ...bookmark, highlights, updatedAt } : bookmark
+  );
+}
