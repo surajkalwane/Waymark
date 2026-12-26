@@ -65,6 +65,7 @@ import {
   loadPreferences,
   loadSearchHistory,
   loadSmartGroups,
+  saveActiveUser,
 } from './utils/storage';
 
 const PAGE_SIZE = 12;
