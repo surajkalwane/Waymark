@@ -306,6 +306,7 @@ export default function App() {
     bookmarks,
     activeNav,
     activeSmartGroup,
+    activeSmartGroupId,
     filterTopic,
     filterType,
     filterDomain,
