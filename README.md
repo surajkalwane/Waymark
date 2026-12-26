@@ -45,6 +45,7 @@ npm install
 npm run dev      # Starts Express + Vite on http://localhost:3000
 npm run lint     # TypeScript check
 npm run build    # Builds client bundle + server bundle
+npm test         # Runs all server and frontend utility tests
 npm start        # Runs production server
 ```
 
@@ -66,11 +67,13 @@ Waymark is preconfigured for zero-friction Vercel deployment with serverless API
 
 ## Unit Tests
 
-Run deterministic logic tests using Node's built-in test runner via `tsx`:
+Run the complete test suite using the repository's configured Node test runner:
 
 ```bash
-npx --yes tsx --test src/utils/urlUtils.test.ts src/utils/searchEngine.test.ts src/utils/importExport.test.ts server/ssrf.test.ts
+npm test
 ```
+
+This runs every `server/*.test.ts` and `src/utils/*.test.ts` file, including newly added tests.
 
 ## Limitations & Notes
 
