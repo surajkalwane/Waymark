@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { WorthRevisitingPanel, type ResurfacedPick } from './WorthRevisitingPanel';
+import { DashboardDiscoverySections, type DashboardTopicSummary } from './DashboardDiscoverySections';
 import { BookmarkCard } from './BookmarkCard';
 import { EmptyLibraryState } from './EmptyLibraryState';
 import { LibraryAnswerCard } from './LibraryAnswerCard';
@@ -36,11 +37,6 @@ interface DashboardStats {
   unread: number;
   favorites: number;
   topics: number;
-}
-
-interface DashboardTopicSummary {
-  name: string;
-  count: number;
 }
 
 interface DashboardViewData {
@@ -309,72 +305,17 @@ export function DashboardView({
                       )}
                     </section>
 
-                    {/* Auto-generated topic collections */}
-                    {topicSummaries.length > 0 && (
-                      <section className="space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="text-base font-semibold text-[#11141A] dark:text-[#F2F4F8]">
-                            Auto-organized topics
-                          </h3>
-                          <button
-                            type="button"
-                            onClick={() => onNavigate('topics')}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-[#2553D6] dark:text-[#7398F8] hover:underline"
-                          >
-                            Explore all
-                            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
+                    <DashboardDiscoverySections
+                      topicSummaries={topicSummaries}
+                      recentlyViewed={recentlyViewed}
+                      selectedIds={selectedIds}
+                      reanalyzingIds={reanalyzingIds}
+                      cardActions={cardActions}
+                      onNavigate={onNavigate}
+                      onDashboardTagClick={onDashboardTagClick}
+                      onOpenReader={onOpenReader}
+                    />
 
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                          {topicSummaries.slice(0, 8).map((t) => (
-                            <button
-                              key={t.name}
-                              type="button"
-                              onClick={() => onDashboardTagClick(t.name)}
-                              className="btn-press rounded-xl border border-[#E5E8EE] dark:border-white/[0.08] bg-white dark:bg-[#12151C] px-4 py-3 text-left hover:border-[#CFD5E0] dark:hover:border-white/[0.18] transition-colors"
-                            >
-                              <span className="block text-sm font-medium text-[#11141A] dark:text-[#F2F4F8] truncate">
-                                {t.name}
-                              </span>
-                              <span className="block mt-0.5 text-xs text-[#6B7585] dark:text-[#768092] tabular-nums">
-                                {t.count} {t.count === 1 ? 'link' : 'links'}
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      </section>
-                    )}
-
-                    {/* Recently viewed */}
-                    {recentlyViewed.length > 0 && (
-                      <section className="space-y-3">
-                        <h3 className="text-base font-semibold text-[#11141A] dark:text-[#F2F4F8]">
-                          Recently opened
-                        </h3>
-                        <div className="space-y-2">
-                          {recentlyViewed.map((bm) => (
-                            <BookmarkCard
-                              key={`viewed-${bm.id}`}
-                              bookmark={bm}
-                              viewMode="list"
-                              isSelected={selectedIds.includes(bm.id)}
-                              isReanalyzing={reanalyzingIds.includes(bm.id)}
-                              onToggleSelect={cardActions.onToggleSelect}
-                              onToggleFavorite={cardActions.onToggleFavorite}
-                              onToggleRead={cardActions.onToggleRead}
-                              onEdit={cardActions.onEdit}
-                              onOpenReader={onOpenReader}
-                              onDelete={cardActions.onDelete}
-                              onReanalyze={cardActions.onReanalyze}
-                              onOpenExternal={cardActions.onOpenExternal}
-                              onCopyUrl={cardActions.onCopyUrl}
-                              onTagClick={onDashboardTagClick}
-                            />
-                          ))}
-                        </div>
-                      </section>
-                    )}
                   </>
                 )}
               
