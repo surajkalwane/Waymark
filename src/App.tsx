@@ -29,6 +29,7 @@ import { useLibraryOverview } from './hooks/useLibraryOverview';
 import { useBookmarkItemActions } from './hooks/useBookmarkItemActions';
 import { useWorkspaceNavigation } from './hooks/useWorkspaceNavigation';
 import { useToastNotifications } from './hooks/useToastNotifications';
+import { useWorkspaceSettingsActions } from './hooks/useWorkspaceSettingsActions';
 import { useLibraryFilterState } from './hooks/useLibraryFilterState';
 import { useLibraryViewModel } from './hooks/useLibraryViewModel';
 import { TopicsView } from './components/TopicsView';
@@ -44,14 +45,12 @@ import {
 } from './types/bookmark';
 import type { ServerHealthResponse } from './utils/api';
 import {
-  clearWorkspaceData,
   loadActiveUser,
   loadBookmarks,
   loadKnownWorkspaces,
   loadPreferences,
   loadSearchHistory,
   loadSmartGroups,
-  saveActiveUser,
 } from './utils/storage';
 
 const PAGE_SIZE = 12;
@@ -430,6 +429,30 @@ export default function App() {
     setDismissedResurfaceIds,
   });
 
+  const {
+    handleUpdateUserName,
+    handleClearSampleBookmarks,
+    requestDeleteAll,
+  } = useWorkspaceSettingsActions({
+    activeWorkspaceId,
+    addToast,
+    bookmarks,
+    bookmarksRef,
+    cancelSearch,
+    resetCaptureState,
+    resetMaintenanceState,
+    setActiveSmartGroupId,
+    setBookmarks,
+    setConfirmState,
+    setDismissedResurfaceIds,
+    setKnownWorkspaces,
+    setSearchHistory,
+    setSelectedIds,
+    setSmartGroups,
+    setUser,
+    user,
+  });
+
   if (!user) {
     return (
       <>
@@ -744,43 +767,10 @@ export default function App() {
                 onImportFileContent={handleImportFile}
                 onImportError={(msg) => addToast('error', 'Import failed', msg)}
                 onCopyText={copyText}
-                onUpdateUserName={(newName) => {
-                  const updated = { ...user, name: newName };
-                  saveActiveUser(updated);
-                  setUser(updated);
-                  setKnownWorkspaces(loadKnownWorkspaces());
-                  addToast('success', 'Workspace name updated');
-                }}
+                onUpdateUserName={handleUpdateUserName}
                 onSignOut={handleSignOut}
-                onClearSampleBookmarks={() => {
-                  const removed = bookmarksRef.current.filter((b) => b.analysisSource === 'starter').length;
-                  const next = bookmarksRef.current.filter((b) => b.analysisSource !== 'starter');
-                  bookmarksRef.current = next;
-                  setBookmarks(next);
-                  addToast('success', `Removed ${removed} sample ${removed === 1 ? 'link' : 'links'}`);
-                }}
-                onRequestDeleteAll={() => {
-                  setConfirmState({
-                    title: 'Permanently delete all saved data?',
-                    description: `This removes all ${bookmarks.length} bookmarks and search history stored in “${user.name}”. Export a JSON backup first if you want a copy.`,
-                    confirmLabel: 'Delete everything',
-                    onConfirm: () => {
-                      resetMaintenanceState();
-                      cancelSearch();
-                      clearWorkspaceData(activeWorkspaceId);
-                      bookmarksRef.current = [];
-                      setBookmarks([]);
-                      setSearchHistory([]);
-                      setSmartGroups([]);
-                      setActiveSmartGroupId(null);
-                      setDismissedResurfaceIds([]);
-                      resetCaptureState();
-                      setSelectedIds([]);
-                      setConfirmState(null);
-                      addToast('success', 'All saved bookmarks were deleted');
-                    },
-                  });
-                }}
+                onClearSampleBookmarks={handleClearSampleBookmarks}
+                onRequestDeleteAll={requestDeleteAll}
               />
             )}
 
