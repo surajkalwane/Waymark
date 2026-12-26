@@ -41,7 +41,7 @@ export function LibraryBackupSection({
   };
 
   return (
-    <section className="rounded-2xl border border-[#E5E8EE] dark:border-white/[0.08] bg-white dark:bg-[#12151C] p-5 space-y-4">
+    <>
 
       <section className="rounded-2xl border border-[#E5E8EE] dark:border-white/[0.08] bg-white dark:bg-[#12151C] p-5 space-y-4">
         <div>
@@ -105,6 +105,6 @@ export function LibraryBackupSection({
           </button>
         </div>
       </section>
-    </section>
+    </>
   );
 }
