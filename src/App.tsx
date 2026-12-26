@@ -1,8 +1,4 @@
 import {
-  Search,
-} from 'lucide-react';
-import {
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -23,6 +19,7 @@ import { useWorkspaceSession } from './hooks/useWorkspaceSession';
 import { AppOverlayLayer } from './components/AppOverlayLayer';
 import { useLibraryMaintenance } from './hooks/useLibraryMaintenance';
 import { useLibrarySearch } from './hooks/useLibrarySearch';
+import { useTopicsRouteActions } from './hooks/useTopicsRouteActions';
 import { useLibraryIntelligence } from './hooks/useLibraryIntelligence';
 import { useBookmarkCollectionActions, type ConfirmationState } from './hooks/useBookmarkCollectionActions';
 import { useLibraryOverview } from './hooks/useLibraryOverview';
@@ -37,7 +34,6 @@ import { WorkspaceAuthScreen } from './components/WorkspaceAuthScreen';
 import { WorkspaceChrome } from './components/WorkspaceChrome';
 import {
   type Bookmark,
-  type NavSection,
   type SearchHistoryItem,
   type SmartTopicGroup,
   type UserPreferences,
@@ -380,21 +376,22 @@ export default function App() {
     addToast,
   });
 
-  const handleSelectSmartGroup = useCallback(
-    (group: SmartTopicGroup) => {
-      resetFilters();
-      setActiveSmartGroupId(group.id);
-      navigateTo('all');
-    },
-    [navigateTo]
-  );
-
-  const handleClearSmartGroups = useCallback(() => {
-    setSmartGroups([]);
-    setActiveSmartGroupId(null);
-    clearClusterError();
-    addToast('info', 'Smart groups cleared');
-  }, [addToast]);
+  const {
+    onSelectTopic,
+    onSelectSmartGroup,
+    onSynthesizeGroup,
+    onClearSmartGroups,
+  } = useTopicsRouteActions({
+    bookmarksById,
+    navigateTo,
+    setFilterTopic,
+    setActiveSmartGroupId,
+    resetFilters,
+    openSynthesisBrief,
+    setSmartGroups,
+    clearClusterError,
+    addToast,
+  });
 
   const { handleImportFile } = useBookmarkImport({
     addToast,
@@ -723,23 +720,14 @@ export default function App() {
                 unenrichedCount={unenrichedBookmarks.length}
                 backfillState={backfillState}
                 linkHealthProgress={linkHealthProgress}
-                onSelectTopic={(topic) => {
-                  setActiveSmartGroupId(null);
-                  setFilterTopic(topic);
-                  navigateTo('all');
-                }}
+                onSelectTopic={onSelectTopic}
                 onRenameTag={handleRenameTag}
                 onDeleteTag={handleDeleteTag}
                 onMergeTag={handleMergeTag}
                 onGenerateSmartGroups={handleGenerateSmartGroups}
-                onSelectSmartGroup={handleSelectSmartGroup}
-                onSynthesizeGroup={(group) => {
-                  const groupBookmarks = group.bookmarkIds
-                    .map((id) => bookmarksById.get(id))
-                    .filter((b): b is Bookmark => Boolean(b));
-                  void openSynthesisBrief(groupBookmarks, group.name);
-                }}
-                onClearSmartGroups={handleClearSmartGroups}
+                onSelectSmartGroup={onSelectSmartGroup}
+                onSynthesizeGroup={onSynthesizeGroup}
+                onClearSmartGroups={onClearSmartGroups}
                 onStartBackfill={handleStartBackfill}
                 onStopBackfill={handleStopBackfill}
                 onStartHealthCheck={handleStartHealthCheck}
