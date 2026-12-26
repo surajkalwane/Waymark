@@ -20,6 +20,7 @@ import { AppOverlayLayer } from './components/AppOverlayLayer';
 import { useLibraryMaintenance } from './hooks/useLibraryMaintenance';
 import { useLibrarySearch } from './hooks/useLibrarySearch';
 import { useTopicsRouteActions } from './hooks/useTopicsRouteActions';
+import { useLibraryRouteActions } from './hooks/useLibraryRouteActions';
 import { useLibraryIntelligence } from './hooks/useLibraryIntelligence';
 import { useBookmarkCollectionActions, type ConfirmationState } from './hooks/useBookmarkCollectionActions';
 import { useLibraryOverview } from './hooks/useLibraryOverview';
@@ -393,6 +394,38 @@ export default function App() {
     addToast,
   });
 
+  const {
+    onShowMore,
+    onDismissResurface,
+    onDashboardTagClick,
+    onClearHistory,
+    onExitSmartGroup,
+    onClearSelection,
+    onSynthesizeSelected,
+    onViewModeChange,
+    onEmptyAction,
+  } = useLibraryRouteActions({
+    activeIntent,
+    addToast,
+    bookmarksById,
+    hasActiveFilters,
+    navigateTo,
+    openSynthesisBrief,
+    pageSize: PAGE_SIZE,
+    resetFilters,
+    clearSearch,
+    searchInput,
+    selectedIds,
+    setActiveSmartGroupId,
+    setDismissedResurfaceIds,
+    setFilterTopic,
+    setPreferences,
+    setSearchHistory,
+    setSelectedIds,
+    setViewMode,
+    setVisibleLimit,
+  });
+
   const { handleImportFile } = useBookmarkImport({
     addToast,
     bookmarksRef,
@@ -540,10 +573,7 @@ export default function App() {
                   activeIntent,
                   resultCount: displayedResults.length,
                   searchHistory,
-                  onClearHistory: () => {
-                    setSearchHistory([]);
-                    addToast('info', 'Search history cleared');
-                  },
+                  onClearHistory,
                 }}
                 data={{
                   stats,
@@ -565,16 +595,9 @@ export default function App() {
                 actions={{
                   onNavigate: navigateTo,
                   onClearSearch: clearSearch,
-                  onShowMore: () => setVisibleLimit((prev) => prev + PAGE_SIZE),
-                  onDismissResurface: (bookmarkId) =>
-                    setDismissedResurfaceIds((prev) =>
-                      prev.includes(bookmarkId) ? prev : [...prev, bookmarkId]
-                    ),
-                  onDashboardTagClick: (tag) => {
-                    setActiveSmartGroupId(null);
-                    setFilterTopic(tag);
-                    navigateTo('all');
-                  },
+                  onShowMore,
+                  onDismissResurface,
+                  onDashboardTagClick,
                   onOpenReader: openReaderForBookmark,
                   cardActions: {
                     onToggleSelect: toggleSelect,
@@ -626,10 +649,7 @@ export default function App() {
                 resultCount: displayedResults.length,
                 showSuggestions: false,
                 searchHistory,
-                onClearHistory: () => {
-                  setSearchHistory([]);
-                  addToast('info', 'Search history cleared');
-                },
+                onClearHistory,
               }}
               data={{
                 allTopics,
@@ -656,7 +676,7 @@ export default function App() {
                 aiConfigured: Boolean(serverHealth?.aiConfigured),
               }}
               actions={{
-                onExitSmartGroup: () => setActiveSmartGroupId(null),
+                onExitSmartGroup,
                 onFilterTopicChange: setFilterTopic,
                 onFilterTypeChange: setFilterType,
                 onFilterDomainChange: setFilterDomain,
@@ -664,34 +684,16 @@ export default function App() {
                 onFilterReadStatusChange: setFilterReadStatus,
                 onResetFilters: resetFilters,
                 onSortChange: setSortBy,
-                onViewModeChange: (mode) => {
-                  setViewMode(mode);
-                  setPreferences((prev) => ({ ...prev, defaultViewMode: mode }));
-                },
+                onViewModeChange,
                 onSelectVisible: setSelectedIds,
-                onClearSelection: () => setSelectedIds([]),
-                onSynthesizeSelected: () => {
-                  const selectedBookmarks = selectedIds
-                    .map((id) => bookmarksById.get(id))
-                    .filter((bookmark): bookmark is Bookmark => Boolean(bookmark));
-                  void openSynthesisBrief(
-                    selectedBookmarks,
-                    `${selectedBookmarks.length} selected bookmarks`
-                  );
-                },
+                onClearSelection,
+                onSynthesizeSelected,
                 onBulkMarkRead: bulkMarkRead,
                 onBulkAddTag: bulkAddTag,
                 onBulkTagInputChange: setBulkTagInput,
                 onRequestBulkDelete: requestBulkDelete,
-                onEmptyAction: () => {
-                  if (hasActiveFilters || searchInput.trim() || activeIntent) {
-                    resetFilters();
-                    clearSearch();
-                  } else {
-                    navigateTo('all');
-                  }
-                },
-                onShowMore: () => setVisibleLimit((prev) => prev + PAGE_SIZE),
+                onEmptyAction,
+                onShowMore,
                 cardActions: {
                   onToggleSelect: toggleSelect,
                   onToggleFavorite: toggleFavorite,
