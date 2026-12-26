@@ -59,7 +59,6 @@ interface WorkspaceChromeProps {
   onOpenCommandPalette: () => void;
   onToggleTheme: (event: MouseEvent<HTMLButtonElement>) => void;
   onAddLink: () => void;
-  overlays: ReactNode;
   children: ReactNode;
 }
 
@@ -80,7 +79,6 @@ export function WorkspaceChrome({
   onOpenCommandPalette,
   onToggleTheme,
   onAddLink,
-  overlays,
   children,
 }: WorkspaceChromeProps) {
   return (
@@ -276,7 +274,6 @@ export function WorkspaceChrome({
           <div className="max-w-6xl mx-auto space-y-6">{children}</div>
         </main>
       </div>
-      {overlays}
     </div>
   );
 }
