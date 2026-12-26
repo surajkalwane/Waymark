@@ -43,7 +43,6 @@ export function TopicMaintenancePanel({
   onDeleteBookmark,
 }: TopicMaintenancePanelProps) {
   return (
-    {/* Library Maintenance: Duplicate Tag Merger & Broken-Link Checker */}
     <section className="space-y-4">
       <div>
         <h2 className="text-xl font-semibold text-[#11141A] dark:text-[#F2F4F8]">
