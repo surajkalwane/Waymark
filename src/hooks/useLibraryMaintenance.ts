@@ -1,16 +1,16 @@
 import { useCallback, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { ToastItem } from '../components/ToastHost';
-import type { BackfillProgressState, LinkHealthProgressState } from '../components/TopicsView';
+import type { BackfillProgressState } from '../components/TopicsView';
 import type { Bookmark, UserPreferences } from '../types/bookmark';
 import {
   analyzeLinkContent,
-  checkLinkHealth,
   embedBookmarkText,
   previewLink,
   type PreviewMetadata,
 } from '../utils/api';
 import { dedupeTagsCaseInsensitive } from '../utils/bookmarkMutations';
 import { buildEmbeddingDocumentText } from '../utils/urlUtils';
+import { useLinkHealthCheck } from './useLinkHealthCheck';
 
 type AddToast = (tone: ToastItem['tone'], title: string, description?: string) => void;
 
@@ -34,11 +34,22 @@ export function useLibraryMaintenance({
   unenrichedBookmarks,
 }: UseLibraryMaintenanceOptions) {
   const [backfillState, setBackfillState] = useState<BackfillProgressState | null>(null);
-  const [linkHealthProgress, setLinkHealthProgress] = useState<LinkHealthProgressState | null>(null);
   const [reanalyzingIds, setReanalyzingIds] = useState<string[]>([]);
 
   const backfillCancelRef = useRef(false);
-  const healthCancelRef = useRef(false);
+
+  const {
+    linkHealthProgress,
+    handleStartHealthCheck,
+    handleStopHealthCheck,
+    resetLinkHealthCheck,
+  } = useLinkHealthCheck({
+    activeUserIdRef,
+    addToast,
+    bookmarksRef,
+    isOnline,
+    setBookmarks,
+  });
 
   // Re-analyze existing bookmark live
   const handleReanalyzeBookmark = useCallback(
@@ -149,74 +160,6 @@ export function useLibraryMaintenance({
     },
     [isOnline, preferences.enableSemanticSearch, addToast]
   );
-
-  // Sequential Link Health Checker
-  const handleStartHealthCheck = useCallback(async () => {
-    if (!isOnline) {
-      addToast('info', 'Offline mode', 'Checking link availability requires an internet connection.');
-      return;
-    }
-    const queue = [...bookmarksRef.current];
-    const workspaceId = activeUserIdRef.current;
-    if (queue.length === 0 || !workspaceId) return;
-
-    healthCancelRef.current = false;
-    setLinkHealthProgress({
-      running: true,
-      current: 0,
-      total: queue.length,
-      currentTitle: queue[0].title,
-    });
-
-    let brokenCount = 0;
-    let checkedCount = 0;
-
-    for (let i = 0; i < queue.length; i += 1) {
-      if (healthCancelRef.current || activeUserIdRef.current !== workspaceId) break;
-      const bm = queue[i];
-      setLinkHealthProgress({
-        running: true,
-        current: i + 1,
-        total: queue.length,
-        currentTitle: bm.title,
-      });
-
-      const res = await checkLinkHealth(bm.url);
-      if (healthCancelRef.current || activeUserIdRef.current !== workspaceId) break;
-
-      if (res.status === 'broken') brokenCount += 1;
-      checkedCount += 1;
-
-      setBookmarks((prev) =>
-        prev.map((item) =>
-          item.id === bm.id
-            ? {
-                ...item,
-                linkHealth: {
-                  status: res.status,
-                  statusCode: res.statusCode,
-                  checkedAt: new Date().toISOString(),
-                  message: res.message,
-                },
-              }
-            : item
-        )
-      );
-    }
-
-    if (activeUserIdRef.current !== workspaceId) return;
-    const cancelled = healthCancelRef.current;
-    setLinkHealthProgress(null);
-    addToast(
-      cancelled ? 'info' : brokenCount > 0 ? 'info' : 'success',
-      cancelled ? 'Health check stopped' : 'Link health check complete',
-      `Checked ${checkedCount} links${brokenCount > 0 ? ` — ${brokenCount} broken detected` : ' — no broken links found'}.`
-    );
-  }, [isOnline, addToast]);
-
-  const handleStopHealthCheck = useCallback(() => {
-    healthCancelRef.current = true;
-  }, []);
 
   // Throttled sequential Auto-Backfill enrichment queue
   const handleStartBackfill = useCallback(async () => {
@@ -392,11 +335,10 @@ export function useLibraryMaintenance({
 
   const resetMaintenanceState = useCallback((clearReanalyzing = false) => {
     backfillCancelRef.current = true;
-    healthCancelRef.current = true;
+    resetLinkHealthCheck();
     setBackfillState(null);
-    setLinkHealthProgress(null);
     if (clearReanalyzing) setReanalyzingIds([]);
-  }, []);
+  }, [resetLinkHealthCheck]);
 
   return {
     backfillState,
