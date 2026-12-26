@@ -79,11 +79,14 @@ export async function previewLink(url: string): Promise<PreviewResponse> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url }),
   });
-  const data = await res.json();
+  const data = (await res.json().catch(() => null)) as (PreviewResponse & { error?: string }) | null;
   if (!res.ok) {
     throw new Error(data?.error || 'Could not validate or fetch that URL.');
   }
-  return data as PreviewResponse;
+  if (!data) {
+    throw new Error('Unexpected response from link preview server.');
+  }
+  return data;
 }
 
 export async function analyzeLinkContent(metadata: PreviewMetadata): Promise<AnalyzeResponse> {
@@ -253,14 +256,21 @@ export async function checkLinkHealth(url: string): Promise<LinkHealthApiRespons
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url }),
     });
-    const data = (await res.json()) as LinkHealthApiResponse;
+    const data = (await res.json().catch(() => null)) as
+      | (LinkHealthApiResponse & { error?: string })
+      | null;
     if (!res.ok) {
       return {
         status: 'broken',
-        message: data.message || 'Could not verify this URL.',
+        message: data?.message || data?.error || 'Could not verify this URL.',
       };
     }
-    return data;
+    return (
+      data || {
+        status: 'broken',
+        message: 'Unexpected response while checking link health.',
+      }
+    );
   } catch {
     return {
       status: 'broken',

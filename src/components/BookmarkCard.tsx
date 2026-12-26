@@ -284,42 +284,17 @@ export function BookmarkCard({
             <CheckCheck className="w-4 h-4" aria-hidden="true" />
           </button>
 
-          {onOpenReader && (
-            <button
-              type="button"
-              onClick={() => onOpenReader(bookmark)}
-              aria-label={`Read ${bookmark.title} in reader view`}
-              title="Open reader view"
-              className="btn-press p-2 rounded-lg text-[#6B7585] dark:text-[#768092] hover:text-[#2553D6] dark:hover:text-[#84A5FA] hover:bg-black/5 dark:hover:bg-white/5"
-            >
-              <BookOpen className="w-4 h-4" aria-hidden="true" />
-            </button>
-          )}
-
-          <a
-            href={safeHref}
-            target={safeHref === '#' ? undefined : '_blank'}
-            rel={safeHref === '#' ? undefined : 'noopener noreferrer'}
-            onClick={(e) => {
-              if (safeHref === '#') {
-                e.preventDefault();
-                return;
-              }
-              onOpenExternal(bookmark);
-            }}
-            aria-label={`Open ${bookmark.title} in new tab`}
-            title="Open original link"
-            className="btn-press p-2 rounded-lg text-[#6B7585] dark:text-[#768092] hover:text-[#11141A] dark:hover:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
-          >
-            <ExternalLink className="w-4 h-4" aria-hidden="true" />
-          </a>
-
           <ActionMenu
             menuRef={menuRef}
             open={menuOpen}
             onToggle={() => setMenuOpen((o) => !o)}
             bookmark={bookmark}
+            safeHref={safeHref}
             isReanalyzing={isReanalyzing}
+            onOpenExternal={() => {
+              setMenuOpen(false);
+              onOpenExternal(bookmark);
+            }}
             onOpenReader={
               onOpenReader
                 ? () => {
@@ -534,75 +509,43 @@ export function BookmarkCard({
               )}
             </div>
 
-            <div className="flex items-center gap-0.5 shrink-0">
-              {onOpenReader && (
-                <button
-                  type="button"
-                  onClick={() => onOpenReader(bookmark)}
-                  aria-label={`Read ${bookmark.title} in reader view`}
-                  title="Reader view & highlights"
-                  className="btn-press p-1.5 rounded-lg text-[#6B7585] dark:text-[#768092] hover:text-[#2553D6] dark:hover:text-[#84A5FA] hover:bg-black/5 dark:hover:bg-white/5"
-                >
-                  <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => onEdit(bookmark)}
-                aria-label={`Edit ${bookmark.title}`}
-                title="Edit details & notes"
-                className="btn-press p-1.5 rounded-lg text-[#6B7585] dark:text-[#768092] hover:text-[#11141A] dark:hover:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
-              >
-                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-              <a
-                href={safeHref}
-                target={safeHref === '#' ? undefined : '_blank'}
-                rel={safeHref === '#' ? undefined : 'noopener noreferrer'}
-                onClick={(e) => {
-                  if (safeHref === '#') {
-                    e.preventDefault();
-                    return;
-                  }
+            <div className="flex items-center shrink-0">
+              <ActionMenu
+                menuRef={menuRef}
+                open={menuOpen}
+                onToggle={() => setMenuOpen((o) => !o)}
+                bookmark={bookmark}
+                safeHref={safeHref}
+                isReanalyzing={isReanalyzing}
+                onOpenExternal={() => {
+                  setMenuOpen(false);
                   onOpenExternal(bookmark);
                 }}
-                aria-label={`Open ${bookmark.title} in new tab`}
-                title="Open original link"
-                className="btn-press p-1.5 rounded-lg text-[#6B7585] dark:text-[#768092] hover:text-[#11141A] dark:hover:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
-              >
-                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-              </a>
-            <ActionMenu
-              menuRef={menuRef}
-              open={menuOpen}
-              onToggle={() => setMenuOpen((o) => !o)}
-              bookmark={bookmark}
-              isReanalyzing={isReanalyzing}
-              onOpenReader={
-                onOpenReader
-                  ? () => {
-                      setMenuOpen(false);
-                      onOpenReader(bookmark);
-                    }
-                  : undefined
-              }
-              onEdit={() => {
-                setMenuOpen(false);
-                onEdit(bookmark);
-              }}
-              onReanalyze={() => {
-                setMenuOpen(false);
-                onReanalyze(bookmark);
-              }}
-              onCopyUrl={() => {
-                setMenuOpen(false);
-                onCopyUrl(bookmark.url);
-              }}
-              onDelete={() => {
-                setMenuOpen(false);
-                onDelete(bookmark);
-              }}
-            />
+                onOpenReader={
+                  onOpenReader
+                    ? () => {
+                        setMenuOpen(false);
+                        onOpenReader(bookmark);
+                      }
+                    : undefined
+                }
+                onEdit={() => {
+                  setMenuOpen(false);
+                  onEdit(bookmark);
+                }}
+                onReanalyze={() => {
+                  setMenuOpen(false);
+                  onReanalyze(bookmark);
+                }}
+                onCopyUrl={() => {
+                  setMenuOpen(false);
+                  onCopyUrl(bookmark.url);
+                }}
+                onDelete={() => {
+                  setMenuOpen(false);
+                  onDelete(bookmark);
+                }}
+              />
             </div>
           </div>
         </div>
@@ -616,7 +559,9 @@ function ActionMenu({
   open,
   onToggle,
   bookmark,
+  safeHref,
   isReanalyzing,
+  onOpenExternal,
   onOpenReader,
   onEdit,
   onReanalyze,
@@ -627,7 +572,9 @@ function ActionMenu({
   open: boolean;
   onToggle: () => void;
   bookmark: Bookmark;
+  safeHref: string;
   isReanalyzing: boolean;
+  onOpenExternal: () => void;
   onOpenReader?: () => void;
   onEdit: () => void;
   onReanalyze: () => void;
@@ -650,26 +597,46 @@ function ActionMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 bottom-full mb-1.5 z-30 w-48 rounded-xl border border-[#E5E8EE] dark:border-white/10 bg-white dark:bg-[#171B24] p-1.5 shadow-xl"
+          className="absolute right-0 bottom-full mb-1.5 z-30 w-56 rounded-xl border border-[#E5E8EE] dark:border-white/10 bg-white dark:bg-[#171B24] p-1.5 shadow-xl"
         >
           {onOpenReader && (
             <button
               type="button"
               role="menuitem"
               onClick={onOpenReader}
-              className="w-full flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium rounded-lg text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-xs font-medium whitespace-nowrap rounded-lg text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
             >
-              <BookOpen className="w-3.5 h-3.5 text-[#6B7585] dark:text-[#768092]" aria-hidden="true" />
+              <BookOpen className="w-3.5 h-3.5 shrink-0 text-[#6B7585] dark:text-[#768092]" aria-hidden="true" />
               Reader view &amp; highlights
             </button>
           )}
+          <a
+            href={safeHref}
+            role="menuitem"
+            target={safeHref === '#' ? undefined : '_blank'}
+            rel={safeHref === '#' ? undefined : 'noopener noreferrer'}
+            onClick={(e) => {
+              if (safeHref === '#') {
+                e.preventDefault();
+                return;
+              }
+              onOpenExternal();
+            }}
+            aria-disabled={safeHref === '#' ? true : undefined}
+            className={`w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-xs font-medium whitespace-nowrap rounded-lg text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5 ${
+              safeHref === '#' ? 'opacity-50 pointer-events-none' : ''
+            }`}
+          >
+            <ExternalLink className="w-3.5 h-3.5 shrink-0 text-[#6B7585] dark:text-[#768092]" aria-hidden="true" />
+            Open in new tab
+          </a>
           <button
             type="button"
             role="menuitem"
             onClick={onEdit}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium rounded-lg text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-xs font-medium whitespace-nowrap rounded-lg text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
           >
-            <Pencil className="w-3.5 h-3.5 text-[#6B7585] dark:text-[#768092]" aria-hidden="true" />
+            <Pencil className="w-3.5 h-3.5 shrink-0 text-[#6B7585] dark:text-[#768092]" aria-hidden="true" />
             Edit details &amp; notes
           </button>
           <button
@@ -677,10 +644,10 @@ function ActionMenu({
             role="menuitem"
             onClick={onReanalyze}
             disabled={isReanalyzing}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium rounded-lg text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-xs font-medium whitespace-nowrap rounded-lg text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
           >
             <RefreshCw
-              className={`w-3.5 h-3.5 text-[#6B7585] dark:text-[#768092] ${isReanalyzing ? 'animate-spin' : ''}`}
+              className={`w-3.5 h-3.5 shrink-0 text-[#6B7585] dark:text-[#768092] ${isReanalyzing ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
             {isReanalyzing ? 'Analyzing...' : 'Re-analyze with AI'}
@@ -689,9 +656,9 @@ function ActionMenu({
             type="button"
             role="menuitem"
             onClick={onCopyUrl}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium rounded-lg text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-xs font-medium whitespace-nowrap rounded-lg text-[#11141A] dark:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
           >
-            <Copy className="w-3.5 h-3.5 text-[#6B7585] dark:text-[#768092]" aria-hidden="true" />
+            <Copy className="w-3.5 h-3.5 shrink-0 text-[#6B7585] dark:text-[#768092]" aria-hidden="true" />
             Copy URL
           </button>
           <div className="my-1 border-t border-[#E5E8EE] dark:border-white/[0.08]" />
@@ -699,9 +666,9 @@ function ActionMenu({
             type="button"
             role="menuitem"
             onClick={onDelete}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-xs font-medium whitespace-nowrap rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
           >
-            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             Delete bookmark
           </button>
         </div>

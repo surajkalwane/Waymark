@@ -1,5 +1,5 @@
-import { Brain, CheckCircle2, RotateCcw, X } from 'lucide-react';
-import { useState } from 'react';
+import { Brain, CheckCircle2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import type { Bookmark } from '../types/bookmark';
 import { computeNextReview, type SpacedRepetitionItem } from '../utils/spacedRepetition';
 
@@ -20,12 +20,23 @@ export function ReviewFlashcardsModal({
   onUpdateReview,
   onOpenReader,
 }: ReviewFlashcardsModalProps) {
+  const [sessionBookmarks, setSessionBookmarks] = useState<Bookmark[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
 
+  useEffect(() => {
+    if (open) {
+      setSessionBookmarks(dueBookmarks);
+      setCurrentIndex(0);
+      setShowAnswer(false);
+    }
+    // Snapshot queue only when modal opens so rating an item doesn't shift indices mid-session
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   if (!open) return null;
 
-  const currentBm = dueBookmarks[currentIndex];
+  const currentBm = sessionBookmarks[currentIndex];
   const finished = !currentBm;
 
   const handleRating = (rating: 'again' | 'good' | 'easy') => {
@@ -61,7 +72,7 @@ export function ReviewFlashcardsModal({
               </h3>
               <p className="text-xs text-[#6B7585] dark:text-[#768092]">
                 {!finished
-                  ? `Card ${currentIndex + 1} of ${dueBookmarks.length} due for review`
+                  ? `Card ${currentIndex + 1} of ${sessionBookmarks.length} due for review`
                   : 'All review cards completed for today!'}
               </p>
             </div>

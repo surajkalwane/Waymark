@@ -77,53 +77,50 @@ export function SearchBar({
   }
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       <form onSubmit={handleSubmit} role="search">
         <label
           htmlFor={inputId}
-          className="block text-sm font-medium text-[#11141A] dark:text-[#F2F4F8] mb-2"
+          className="block text-xs font-medium text-[#6B7585] dark:text-[#768092] mb-1.5"
         >
           Search by meaning, topic, or question
         </label>
 
-        <div className="flex flex-col sm:flex-row gap-2.5">
-          <div className="relative flex-1">
-            {isSearching ? (
-              <Loader2
-                className="w-4 h-4 text-[#2553D6] dark:text-[#4F7DF3] absolute left-3.5 top-1/2 -translate-y-1/2 animate-spin pointer-events-none"
-                aria-hidden="true"
-              />
-            ) : (
-              <Search
-                className="w-4 h-4 text-[#6B7585] dark:text-[#768092] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-            )}
-            <input
-              id={inputId}
-              type="search"
-              value={query}
-              onChange={(e) => onQueryChange(e.target.value)}
-              placeholder="Ask your saved links anything..."
-              className="w-full rounded-xl border border-[#E5E8EE] dark:border-white/10 bg-white dark:bg-[#12151C] pl-10 pr-10 py-2.5 text-sm text-[#11141A] dark:text-[#F2F4F8] placeholder:text-[#6B7585] dark:placeholder:text-[#656F80] focus:border-[#2553D6] dark:focus:border-[#4F7DF3] transition-colors"
+        <div className="flex items-center gap-2 rounded-xl border border-[#E5E8EE]/80 dark:border-white/[0.06] bg-[#EEF1F6]/65 dark:bg-white/[0.03] px-3 py-1.5 focus-within:bg-white dark:focus-within:bg-[#12151C] focus-within:border-[#2553D6]/50 dark:focus-within:border-[#4F7DF3]/50 transition-colors">
+          {isSearching ? (
+            <Loader2
+              className="w-3.5 h-3.5 text-[#2553D6] dark:text-[#4F7DF3] shrink-0 animate-spin pointer-events-none"
+              aria-hidden="true"
             />
-            {query && (
-              <button
-                type="button"
-                onClick={onClearSearch}
-                aria-label="Clear search query"
-                className="btn-press absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#6B7585] dark:text-[#768092] hover:text-[#11141A] dark:hover:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-
+          ) : (
+            <Search
+              className="w-3.5 h-3.5 text-[#6B7585] dark:text-[#768092] shrink-0 pointer-events-none"
+              aria-hidden="true"
+            />
+          )}
+          <input
+            id={inputId}
+            type="search"
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            placeholder="Ask your saved links anything..."
+            className="flex-1 min-w-0 bg-transparent py-1 text-[13px] text-[#11141A] dark:text-[#F2F4F8] placeholder:text-[#6B7585] dark:placeholder:text-[#656F80] focus:outline-none"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={onClearSearch}
+              aria-label="Clear search query"
+              className="btn-press p-1 rounded-lg text-[#6B7585] dark:text-[#768092] hover:text-[#11141A] dark:hover:text-[#F2F4F8] hover:bg-black/5 dark:hover:bg-white/5 shrink-0"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
           <button
             type="submit"
             disabled={isSearching || !query.trim()}
             title={!query.trim() ? 'Type a keyword or question to search your library.' : undefined}
-            className="btn-press px-4 py-2.5 rounded-xl border border-[#E5E8EE] dark:border-white/10 bg-white dark:bg-[#171B24] text-sm font-medium text-[#11141A] dark:text-[#F2F4F8] hover:bg-[#EEF1F6] dark:hover:bg-[#1E2330] disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+            className="btn-press rounded-lg px-2.5 py-1 text-xs font-medium text-[#525C6B] dark:text-[#9DA5B4] hover:text-[#11141A] dark:hover:text-[#F2F4F8] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
           >
             Search
           </button>
@@ -132,7 +129,7 @@ export function SearchBar({
 
       {/* Natural-language query examples */}
       {showSuggestions && !activeIntent && (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-[#6B7585] dark:text-[#768092]">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#6B7585] dark:text-[#768092]">
           <span>Try:</span>
           {EXAMPLE_QUERIES.map((example) => (
             <button
